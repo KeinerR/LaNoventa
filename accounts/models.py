@@ -13,7 +13,7 @@ class Profile(models.Model):
     ]
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='player')
-    avatar_color = models.CharField(max_length=7, default='#4f46e5', help_text='Hex color for avatar placeholder')
+    avatar_color = models.CharField(max_length=7, default='#059669', help_text='Hex color for avatar placeholder')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -53,7 +53,7 @@ class InvitationCode(models.Model):
 @receiver(post_save, sender=User)
 def create_or_update_profile(sender, instance, created, **kwargs):
     if created:
-        colors = ['#4f46e5','#7c3aed','#2563eb','#0891b2','#059669','#d97706','#dc2626','#db2777']
+        colors = ['#059669', '#10b981', '#2563eb', '#3b82f6', '#0891b2', '#d97706', '#f97316', '#dc2626', '#db2777', '#475569']
         Profile.objects.create(user=instance, avatar_color=random.choice(colors))
     else:
         if hasattr(instance, 'profile'):

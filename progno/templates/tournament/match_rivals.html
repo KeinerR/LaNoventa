@@ -35,7 +35,7 @@
           <tr {% if pred.user == user %}style="background:color-mix(in oklab, var(--card) 90%, var(--chip));"{% endif %}>
             <td style="font-weight:700;">
               <div class="row" style="gap:8px; align-items:center;">
-                <div style="width:10px; height:10px; border-radius:50%; background:{{ pred.user.profile.avatar_color|default:'#4f46e5' }};"></div>
+                <div style="width:10px; height:10px; border-radius:50%; background:{{ pred.user.profile.avatar_color|default:'#059669' }};"></div>
                 {{ pred.user.get_full_name|default:pred.user.username }}
               </div>
             </td>

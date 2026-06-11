@@ -4,86 +4,100 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}PROGNO{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root{
-      --bg: #f6f7fb;
+      --bg: #f8fafc;
       --card:#ffffff;
-      --text:#111827;
-      --muted:#6b7280;
-      --primary:#4f46e5;
-      --primary2:#7c3aed;
-      --border: rgba(17,24,39,.12);
-      --shadow: 0 8px 30px rgba(17,24,39,.08);
-      --chip:#eef2ff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --primary:#059669;
+      --primary2:#10b981;
+      --border: rgba(15,23,42,.08);
+      --shadow: 0 4px 20px rgba(15,23,42,.05);
+      --chip:#ecfdf5;
     }
     html[data-theme="dark"]{
-      --bg: #0b1220;
-      --card:#0f172a;
-      --text:#e5e7eb;
+      --bg: #0b0f19;
+      --card:#111827;
+      --text:#f3f4f6;
       --muted:#9ca3af;
-      --primary:#818cf8;
-      --primary2:#c084fc;
-      --border: rgba(229,231,235,.14);
-      --shadow: 0 10px 30px rgba(0,0,0,.35);
-      --chip: rgba(129,140,248,.14);
+      --primary:#34d399;
+      --primary2:#059669;
+      --border: rgba(243,244,246,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.4);
+      --chip: rgba(52,211,153,.12);
     }
-    body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; background:var(--bg); color:var(--text);} 
+    body{margin:0; font-family: 'Outfit', ui-sans-serif, system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing: antialiased;} 
     a{color:inherit; text-decoration:none;}
     .container{max-width:980px; margin:0 auto; padding:16px;}
-    header{position:sticky; top:0; z-index:5; backdrop-filter: blur(8px); background: color-mix(in oklab, var(--bg) 85%, transparent);} 
-    .topbar{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--border);} 
-    .brand{font-weight:800; letter-spacing:.4px;}
-    .nav{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
-    .nav a{padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:var(--card); box-shadow: var(--shadow);} 
-    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 14px; border-radius:14px; border:1px solid var(--border); background:var(--card); box-shadow: var(--shadow);} 
+    header{position:sticky; top:0; z-index:100; backdrop-filter: blur(12px); background: color-mix(in oklab, var(--bg) 80%, transparent); border-bottom:1px solid var(--border);} 
+    .topbar{display:flex; flex-direction:column; gap:12px; padding:12px 16px;} 
+    @media (min-width: 768px) {
+      .topbar { flex-direction:row; align-items:center; justify-content:space-between; }
+    }
+    .brand{font-weight:900; font-size:20px; letter-spacing:-0.5px; text-transform: uppercase; background: linear-gradient(135deg, var(--primary), var(--primary2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; gap: 6px;}
+    .nav{display:flex; gap:8px; align-items:center; overflow-x:auto; width:100%; -webkit-overflow-scrolling:touch; padding:2px 0;}
+    .nav::-webkit-scrollbar { display:none; }
+    .nav a, .switch{flex-shrink:0;}
+    .nav a{padding:8px 14px; border:1px solid var(--border); border-radius:12px; background:var(--card); box-shadow: var(--shadow); font-weight: 500; font-size: 14px; transition: all 0.2s ease;} 
+    .nav a:hover{border-color: var(--primary2); transform: translateY(-1px);}
+    .nav a.active{background: var(--primary); color: white; border-color: var(--primary); font-weight: 600;}
+    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 16px; border-radius:14px; border:1px solid var(--border); background:var(--card); box-shadow: var(--shadow); font-weight:600; cursor:pointer; transition: all 0.2s ease;} 
+    .btn:hover{transform: translateY(-1px); border-color: var(--primary2);}
     .btn.primary{background: linear-gradient(135deg, var(--primary), var(--primary2)); color:white; border:none;}
+    .btn.primary:hover{opacity:0.95; box-shadow: 0 4px 15px rgba(5,150,105,0.4);}
     .grid{display:grid; gap:12px;}
-    .card{background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow: var(--shadow); padding:14px;}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow: var(--shadow); padding:16px; transition: transform 0.2s ease;}
     .muted{color:var(--muted);} 
-    input, select, textarea{width:100%; padding:12px 12px; border-radius:14px; border:1px solid var(--border); background:transparent; color:var(--text);} 
-    label{font-weight:650; font-size:14px; display:block; margin:8px 0 6px;}
+    input, select, textarea{width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--border); background:var(--card); color:var(--text); box-sizing: border-box; font-family: inherit; font-size: 14px; transition: border-color 0.2s ease;} 
+    input:focus, select:focus, textarea:focus{outline: none; border-color: var(--primary2);}
+    label{font-weight:600; font-size:14px; display:block; margin:8px 0 6px;}
     .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
     .two{display:grid; grid-template-columns:1fr; gap:12px;}
     @media (min-width:720px){.two{grid-template-columns:1fr 1fr;}}
-    .table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:16px; border:1px solid var(--border);} 
-    .table th,.table td{padding:12px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:14px;} 
-    .table th{background: color-mix(in oklab, var(--card) 85%, var(--chip));}
-    .pill{display:inline-block; padding:8px 10px; border-radius:999px; border:1px solid var(--border); background:var(--chip); font-size:13px; font-weight:650;}
+    .table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:16px; border:1px solid var(--border); background: var(--card);} 
+    .table th,.table td{padding:14px 12px; border-bottom:1px solid var(--border); text-align:left; font-size:14px;} 
+    .table th{background: color-mix(in oklab, var(--card) 90%, var(--chip)); font-weight:700; color:var(--text);}
+    .pill{display:inline-block; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--chip); font-size:13px; font-weight:600; color:var(--primary);}
     .footer-note{font-size:12px; color:var(--muted); margin-top:14px;}
-    .switch{cursor:pointer; user-select:none;}
-    .toggle{width:44px; height:26px; border-radius:999px; border:1px solid var(--border); background:var(--card); display:flex; align-items:center; padding:3px;}
-    .knob{width:20px; height:20px; border-radius:50%; background:var(--primary); transform: translateX(0); transition: .2s ease;}
-    html[data-theme="dark"] .knob{transform: translateX(18px); background: var(--primary2);} 
+    .switch{cursor:pointer; user-select:none; display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--card); box-shadow: var(--shadow); transition: all 0.2s ease;}
+    .switch:hover{border-color: var(--primary2);}
+    .toggle{width:38px; height:22px; border-radius:999px; border:1px solid var(--border); background:var(--bg); display:flex; align-items:center; padding:2px; box-sizing: border-box;}
+    .knob{width:16px; height:16px; border-radius:50%; background:var(--primary); transform: translateX(0); transition: .2s ease;}
+    html[data-theme="dark"] .knob{transform: translateX(16px); background: var(--primary);} 
   </style>
   {% block head %}{% endblock %}
 </head>
 <body>
   <header>
-    <div class="topbar container" style="padding:10px 16px;">
+    <div class="topbar container">
       <div class="row" style="gap:10px;">
         <div class="brand">PROGNO</div>
-        <div class="muted" style="font-size:13px;">Quinielas deportivas</div>
+        <div class="muted" style="font-size:13px; font-weight: 500;">LaNoventa</div>
       </div>
       <div class="nav">
         {% if user.is_authenticated %}
-          <a href="{% url 'leaderboard:general' %}">Tabla</a>
-          <a href="{% url 'tournament:my_predictions' %}">Mi quiniela</a>
-          <a href="{% url 'notifications:list' %}" style="display:inline-flex; align-items:center; gap:6px;">
+          <a href="{% url 'leaderboard:general' %}" class="{% if '/tabla/' in request.path or request.path == '/' %}active{% endif %}">Tabla</a>
+          <a href="{% url 'tournament:my_predictions' %}" class="{% if '/quiniela/' in request.path or '/partido/' in request.path %}active{% endif %}">Mi quiniela</a>
+          <a href="{% url 'notifications:list' %}" class="{% if '/notificaciones/' in request.path %}active{% endif %}" style="display:inline-flex; align-items:center; gap:6px;">
             Notificaciones
             {% if unread_notifications_count > 0 %}
-              <span style="background:var(--primary2); color:white; border-radius:50%; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;">
+              <span style="background:var(--primary); color:white; border-radius:50%; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;">
                 {{ unread_notifications_count }}
               </span>
             {% endif %}
           </a>
           {% if user.is_staff or user.profile.is_admin_or_super %}
-            <a href="{% url 'tournament:admin_dashboard' %}">Panel Control</a>
+            <a href="{% url 'tournament:admin_dashboard' %}" class="{% if '/panel-control/' in request.path %}active{% endif %}">Panel Control</a>
             <a href="/admin/">Admin Django</a>
           {% endif %}
           <a href="{% url 'accounts:logout' %}">Salir</a>
         {% else %}
-          <a href="{% url 'accounts:login' %}">Ingresar</a>
-          <a href="{% url 'accounts:register' %}">Registro</a>
+          <a href="{% url 'accounts:login' %}" class="{% if '/accounts/login/' in request.path %}active{% endif %}">Ingresar</a>
+          <a href="{% url 'accounts:register' %}" class="{% if '/accounts/register/' in request.path %}active{% endif %}">Registro</a>
         {% endif %}
         <div class="row switch" onclick="toggleTheme()" title="Cambiar tema" style="gap:10px;">
           <span class="muted" style="font-size:13px;">Tema</span>

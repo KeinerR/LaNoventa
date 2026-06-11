@@ -1,5 +1,71 @@
 {% extends 'base.html' %}
 {% block title %}Mi quiniela - PROGNO{% endblock %}
+
+{% block head %}
+  <style>
+    .segmented-control {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg);
+      padding: 2px;
+    }
+    .segmented-control button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 9px;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .segmented-control button.selected {
+      background: var(--primary);
+      color: white;
+      box-shadow: var(--shadow);
+    }
+    .segmented-control button:hover:not(.selected):not(:disabled) {
+      background: color-mix(in oklab, var(--bg) 90%, var(--primary));
+      color: var(--primary);
+    }
+    .segmented-control button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+    .segmented-control button.selected:disabled {
+      background: var(--muted);
+      color: var(--card);
+    }
+    .save-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--card);
+      border: 1px solid var(--primary);
+      border-radius: 20px;
+      box-shadow: 0 10px 45px rgba(5, 150, 105, 0.25);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      z-index: 1000;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .save-banner.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+{% endblock %}
+
 {% block content %}
   <div class="card" style="margin-bottom:16px;">
     <div class="row" style="justify-content:space-between; align-items:center;">
@@ -14,9 +80,9 @@
     {% if phases %}
       <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
         <div class="muted" style="font-size:12px; font-weight:750; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Seleccionar Jornada:</div>
-        <div class="row" style="gap:8px;">
+        <div class="row" style="gap:8px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px;">
           {% for ph in phases %}
-            <a href="{% url 'tournament:my_predictions_phase' phase_id=ph.id %}" class="pill" style="text-decoration:none; {% if current_phase.id == ph.id %}background:var(--primary); color:white; border:none;{% endif %}">
+            <a href="{% url 'tournament:my_predictions_phase' phase_id=ph.id %}" class="pill" style="text-decoration:none; flex-shrink: 0; {% if current_phase.id == ph.id %}background:var(--primary); color:white; border-color:var(--primary);{% endif %}">
               {{ ph.name }}
             </a>
           {% endfor %}
@@ -25,11 +91,11 @@
     {% endif %}
   </div>
 
-  <div class="grid" style="margin-top:12px;">
-    <form method="post">
+  <div class="grid" style="margin-top:12px; padding-bottom: 80px;">
+    <form method="post" id="predictions-form">
       {% csrf_token %}
       {% for match in matches %}
-        <div class="card" style="{% if match.has_result %}border-left: 4px solid #10b981; background:rgba(16,185,129,0.03);{% endif %}">
+        <div class="card" style="margin-bottom: 12px; {% if match.has_result %}border-left: 4px solid #10b981; background:rgba(16,185,129,0.02);{% endif %}">
           <div class="row" style="justify-content:space-between; align-items:center;">
             <div>
               <div style="font-weight:800; font-size:16px;">
@@ -50,83 +116,89 @@
             </div>
           </div>
 
-          <div class="two" style="margin-top:10px;">
+          <div class="two" style="margin-top:14px;">
             <div>
-              <label>Goles Equipo A</label>
-              <input type="number" min="0" max="20" name="a_goals_{{ match.id }}" value="{{ match.pred.a_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} />
+              <label>Goles {{ match.team_a }}</label>
+              <input type="number" min="0" max="20" name="a_goals_{{ match.id }}" value="{{ match.pred.a_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} oninput="showSaveBanner()" style="font-weight:800; font-size:16px; text-align:center;" />
             </div>
             <div>
-              <label>Goles Equipo B</label>
-              <input type="number" min="0" max="20" name="b_goals_{{ match.id }}" value="{{ match.pred.b_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} />
+              <label>Goles {{ match.team_b }}</label>
+              <input type="number" min="0" max="20" name="b_goals_{{ match.id }}" value="{{ match.pred.b_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} oninput="showSaveBanner()" style="font-weight:800; font-size:16px; text-align:center;" />
             </div>
           </div>
 
-          <div class="two" style="margin-top:10px;">
+          <div class="two" style="margin-top:12px;">
             <div>
               <label>Ambos Anotan</label>
-              <select name="both_scores_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.both_scores is none %}selected{% endif %}>—</option>
-                <option value="true" {% if match.pred.both_scores == True %}selected{% endif %}>Sí</option>
-                <option value="false" {% if match.pred.both_scores == False %}selected{% endif %}>No</option>
-              </select>
+              <input type="hidden" name="both_scores_{{ match.id }}" id="both_scores_{{ match.id }}" value="{% if match.pred.both_scores == True %}true{% elif match.pred.both_scores == False %}false{% else %}{% endif %}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('both_scores_{{ match.id }}', 'true', this)" class="{% if match.pred.both_scores == True %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Sí</button>
+                <button type="button" onclick="selectSegment('both_scores_{{ match.id }}', 'false', this)" class="{% if match.pred.both_scores == False %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>No</button>
+                <button type="button" onclick="selectSegment('both_scores_{{ match.id }}', '', this)" class="{% if match.pred.both_scores is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
+              </div>
             </div>
             <div>
               <label>Línea 2.5</label>
-              <select name="line_2_5_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.line_2_5 is none %}selected{% endif %}>—</option>
-                <option value="over" {% if match.pred.line_2_5 == 'over' %}selected{% endif %}>Más de 2.5</option>
-                <option value="under" {% if match.pred.line_2_5 == 'under' %}selected{% endif %}>Menos de 2.5</option>
-              </select>
+              <input type="hidden" name="line_2_5_{{ match.id }}" id="line_2_5_{{ match.id }}" value="{{ match.pred.line_2_5|default:'' }}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('line_2_5_{{ match.id }}', 'over', this)" class="{% if match.pred.line_2_5 == 'over' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>+ 2.5</button>
+                <button type="button" onclick="selectSegment('line_2_5_{{ match.id }}', 'under', this)" class="{% if match.pred.line_2_5 == 'under' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>- 2.5</button>
+                <button type="button" onclick="selectSegment('line_2_5_{{ match.id }}', '', this)" class="{% if match.pred.line_2_5 is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
+              </div>
             </div>
           </div>
 
-          <div class="two" style="margin-top:10px;">
+          <div class="two" style="margin-top:12px;">
             <div>
               <label>Primer equipo en anotar</label>
-              <select name="first_scorer_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.first_scorer is none %}selected{% endif %}>Ninguno</option>
-                <option value="A" {% if match.pred.first_scorer == 'A' %}selected{% endif %}>Equipo A</option>
-                <option value="B" {% if match.pred.first_scorer == 'B' %}selected{% endif %}>Equipo B</option>
-              </select>
+              <input type="hidden" name="first_scorer_{{ match.id }}" id="first_scorer_{{ match.id }}" value="{{ match.pred.first_scorer|default:'' }}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('first_scorer_{{ match.id }}', 'A', this)" class="{% if match.pred.first_scorer == 'A' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_a|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('first_scorer_{{ match.id }}', 'B', this)" class="{% if match.pred.first_scorer == 'B' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_b|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('first_scorer_{{ match.id }}', 'none', this)" class="{% if match.pred.first_scorer == 'none' or match.pred.first_scorer is none or match.pred.first_scorer == '' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Ninguno</button>
+              </div>
             </div>
             <div>
               <label>Tarjeta roja</label>
-              <select name="red_card_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.red_card is none %}selected{% endif %}>—</option>
-                <option value="true" {% if match.pred.red_card == True %}selected{% endif %}>Sí</option>
-                <option value="false" {% if match.pred.red_card == False %}selected{% endif %}>No</option>
-              </select>
+              <input type="hidden" name="red_card_{{ match.id }}" id="red_card_{{ match.id }}" value="{% if match.pred.red_card == True %}true{% elif match.pred.red_card == False %}false{% else %}{% endif %}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('red_card_{{ match.id }}', 'true', this)" class="{% if match.pred.red_card == True %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Sí</button>
+                <button type="button" onclick="selectSegment('red_card_{{ match.id }}', 'false', this)" class="{% if match.pred.red_card == False %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>No</button>
+                <button type="button" onclick="selectSegment('red_card_{{ match.id }}', '', this)" class="{% if match.pred.red_card is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
+              </div>
             </div>
           </div>
 
-          <div class="two" style="margin-top:10px;">
+          <div class="two" style="margin-top:12px;">
             <div>
               <label>Valla invicta</label>
-              <select name="clean_sheet_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.clean_sheet is none %}selected{% endif %}>Ninguno</option>
-                <option value="A" {% if match.pred.clean_sheet == 'A' %}selected{% endif %}>Equipo A</option>
-                <option value="B" {% if match.pred.clean_sheet == 'B' %}selected{% endif %}>Equipo B</option>
-              </select>
+              <input type="hidden" name="clean_sheet_{{ match.id }}" id="clean_sheet_{{ match.id }}" value="{{ match.pred.clean_sheet|default:'' }}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('clean_sheet_{{ match.id }}', 'A', this)" class="{% if match.pred.clean_sheet == 'A' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_a|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('clean_sheet_{{ match.id }}', 'B', this)" class="{% if match.pred.clean_sheet == 'B' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_b|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('clean_sheet_{{ match.id }}', 'none', this)" class="{% if match.pred.clean_sheet == 'none' or match.pred.clean_sheet is none or match.pred.clean_sheet == '' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Ninguno</button>
+              </div>
             </div>
             <div>
               <label>¿Habrá penal?</label>
-              <select name="penalty_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.penalty is none %}selected{% endif %}>—</option>
-                <option value="true" {% if match.pred.penalty == True %}selected{% endif %}>Sí</option>
-                <option value="false" {% if match.pred.penalty == False %}selected{% endif %}>No</option>
-              </select>
+              <input type="hidden" name="penalty_{{ match.id }}" id="penalty_{{ match.id }}" value="{% if match.pred.penalty == True %}true{% elif match.pred.penalty == False %}false{% else %}{% endif %}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('penalty_{{ match.id }}', 'true', this)" class="{% if match.pred.penalty == True %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Sí</button>
+                <button type="button" onclick="selectSegment('penalty_{{ match.id }}', 'false', this)" class="{% if match.pred.penalty == False %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>No</button>
+                <button type="button" onclick="selectSegment('penalty_{{ match.id }}', '', this)" class="{% if match.pred.penalty is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
+              </div>
             </div>
           </div>
 
-          <div class="two" style="margin-top:10px;">
+          <div class="two" style="margin-top:12px;">
             <div>
               <label>Bono de clasificación (quién avanza)</label>
-              <select name="who_advances_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
-                <option value="" {% if match.pred.who_advances is none %}selected{% endif %}>—</option>
-                <option value="A" {% if match.pred.who_advances == 'A' %}selected{% endif %}>Equipo A</option>
-                <option value="B" {% if match.pred.who_advances == 'B' %}selected{% endif %}>Equipo B</option>
-                <option value="none" {% if match.pred.who_advances == 'none' %}selected{% endif %}>Ninguno</option>
-              </select>
+              <input type="hidden" name="who_advances_{{ match.id }}" id="who_advances_{{ match.id }}" value="{{ match.pred.who_advances|default:'' }}" />
+              <div class="segmented-control">
+                <button type="button" onclick="selectSegment('who_advances_{{ match.id }}', 'A', this)" class="{% if match.pred.who_advances == 'A' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_a|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('who_advances_{{ match.id }}', 'B', this)" class="{% if match.pred.who_advances == 'B' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>{{ match.team_b|slice:":12" }}</button>
+                <button type="button" onclick="selectSegment('who_advances_{{ match.id }}', 'none', this)" class="{% if match.pred.who_advances == 'none' or match.pred.who_advances is none or match.pred.who_advances == '' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Ninguno</button>
+              </div>
             </div>
           </div>
 
@@ -144,11 +216,32 @@
       {% endfor %}
 
       {% if any_writable %}
-        <div class="row" style="margin-top:12px; justify-content:flex-end;">
-          <button class="btn primary" type="submit">Guardar pronósticos</button>
+        <div id="floating-save-banner" class="save-banner">
+          <div style="font-weight:600; font-size:14px; color:var(--text);">Tienes cambios sin guardar</div>
+          <button class="btn primary" type="submit" style="padding: 10px 16px; font-size: 13px; border-radius: 10px; box-shadow: none;">Guardar Pronósticos</button>
         </div>
       {% endif %}
     </form>
   </div>
+
+  <script>
+    function selectSegment(inputId, val, btn) {
+      const input = document.getElementById(inputId);
+      if (input) {
+        input.value = val;
+        const buttons = btn.parentElement.querySelectorAll('button');
+        buttons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        showSaveBanner();
+      }
+    }
+
+    function showSaveBanner() {
+      const banner = document.getElementById('floating-save-banner');
+      if (banner) {
+        banner.classList.add('visible');
+      }
+    }
+  </script>
 {% endblock %}
 
