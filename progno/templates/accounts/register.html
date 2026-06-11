@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Registro - PROGNO{% endblock %}
+{% block content %}
+  <div class="card">
+    <h2 style="margin:0 0 10px;">Registro</h2>
+    <p class="muted" style="margin:0 0 14px;">El registro está cerrado. Usa un código de invitación generado por el admin.</p>
+    <form method="post">
+      {% csrf_token %}
+      <label>Nombre</label>
+      <input type="text" name="first_name" maxlength="80" required />
+      <label>Email</label>
+      <input type="email" name="email" required />
+      <label>Contraseña</label>
+      <input type="password" name="password1" required />
+      <label>Repetir contraseña</label>
+      <input type="password" name="password2" required />
+      <label>Código de invitación</label>
+      <input type="text" name="invitation_code" required />
+      <div class="row" style="margin-top:14px; justify-content:flex-end;">
+        <button class="btn primary" type="submit">Crear cuenta</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+

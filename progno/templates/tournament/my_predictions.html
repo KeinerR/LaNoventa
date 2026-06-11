@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Mi quiniela - PROGNO{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <h2 style="margin:0 0 6px;">{{ stage_name }}</h2>
+        <div class="muted" style="font-size:14px;">{{ stage_desc }}</div>
+      </div>
+      <div class="pill">{{ bet_state }}</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:12px;">
+    <form method="post">
+      {% csrf_token %}
+      {% for match in matches %}
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <div style="font-weight:800;">{{ match.team_a }} vs {{ match.team_b }}</div>
+              <div class="muted" style="font-size:13px;">Cierre: {{ match.bet_close_at }}</div>
+            </div>
+            <div class="row" style="gap:8px;">
+              {% if match.can_view_others %}
+                <span class="pill">Ver rivales</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label>Goles Equipo A</label>
+              <input type="number" min="0" max="20" name="a_goals_{{ match.id }}" value="{{ match.pred.a_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} />
+            </div>
+            <div>
+              <label>Goles Equipo B</label>
+              <input type="number" min="0" max="20" name="b_goals_{{ match.id }}" value="{{ match.pred.b_goals|default:'' }}" {% if match.readonly %}readonly{% endif %} />
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label>Ambos Anotan</label>
+              <select name="both_scores_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.both_scores is none %}selected{% endif %}>—</option>
+                <option value="true" {% if match.pred.both_scores == True %}selected{% endif %}>Sí</option>
+                <option value="false" {% if match.pred.both_scores == False %}selected{% endif %}>No</option>
+              </select>
+            </div>
+            <div>
+              <label>Línea 2.5</label>
+              <select name="line_2_5_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.line_2_5 is none %}selected{% endif %}>—</option>
+                <option value="over" {% if match.pred.line_2_5 == 'over' %}selected{% endif %}>Más de 2.5</option>
+                <option value="under" {% if match.pred.line_2_5 == 'under' %}selected{% endif %}>Menos de 2.5</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label>Primer equipo en anotar</label>
+              <select name="first_scorer_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.first_scorer is none %}selected{% endif %}>Ninguno</option>
+                <option value="A" {% if match.pred.first_scorer == 'A' %}selected{% endif %}>Equipo A</option>
+                <option value="B" {% if match.pred.first_scorer == 'B' %}selected{% endif %}>Equipo B</option>
+              </select>
+            </div>
+            <div>
+              <label>Tarjeta roja</label>
+              <select name="red_card_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.red_card is none %}selected{% endif %}>—</option>
+                <option value="true" {% if match.pred.red_card == True %}selected{% endif %}>Sí</option>
+                <option value="false" {% if match.pred.red_card == False %}selected{% endif %}>No</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label>Valla invicta</label>
+              <select name="clean_sheet_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.clean_sheet is none %}selected{% endif %}>Ninguno</option>
+                <option value="A" {% if match.pred.clean_sheet == 'A' %}selected{% endif %}>Equipo A</option>
+                <option value="B" {% if match.pred.clean_sheet == 'B' %}selected{% endif %}>Equipo B</option>
+              </select>
+            </div>
+            <div>
+              <label>¿Habrá penal?</label>
+              <select name="penalty_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.penalty is none %}selected{% endif %}>—</option>
+                <option value="true" {% if match.pred.penalty == True %}selected{% endif %}>Sí</option>
+                <option value="false" {% if match.pred.penalty == False %}selected{% endif %}>No</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label>Bono de clasificación (quién avanza)</label>
+              <select name="who_advances_{{ match.id }}" {% if match.readonly %}disabled{% endif %}>
+                <option value="" {% if match.pred.who_advances is none %}selected{% endif %}>—</option>
+                <option value="A" {% if match.pred.who_advances == 'A' %}selected{% endif %}>Equipo A</option>
+                <option value="B" {% if match.pred.who_advances == 'B' %}selected{% endif %}>Equipo B</option>
+                <option value="none" {% if match.pred.who_advances == 'none' %}selected{% endif %}>Ninguno</option>
+              </select>
+            </div>
+          </div>
+
+          {% if match.readonly %}
+            <div class="footer-note">Apuestas bloqueadas. Los campos son solo lectura.</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      {% if any_writable %}
+        <div class="row" style="margin-top:12px; justify-content:flex-end;">
+          <button class="btn primary" type="submit">Guardar pronósticos</button>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}
+

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Tabla general - PROGNO{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <h2 style="margin:0 0 6px;">Tabla general</h2>
+        <div class="muted">Clasificación histórica acumulada</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px; overflow:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Jugador</th>
+          <th>Puntos</th>
+          <th>Exactos</th>
+          <th>Secos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td style="font-weight:700;">{{ row.user_name }}</td>
+            <td style="font-weight:800;">{{ row.points }}</td>
+            <td>{{ row.exact_scores }}</td>
+            <td>{{ row.sec_results }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">Aún no hay resultados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
+

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Ingresar - PROGNO{% endblock %}
+{% block content %}
+  <div class="card">
+    <h2 style="margin:0 0 10px;">Ingresar</h2>
+    <p class="muted" style="margin:0 0 14px;">Acceso con email y contraseña (con invitación para registrarte).</p>
+    <form method="post">
+      {% csrf_token %}
+      <label>Email</label>
+      <input type="email" name="email" required />
+      <label>Contraseña</label>
+      <input type="password" name="password" required />
+      <div class="row" style="margin-top:14px; justify-content:flex-end;">
+        <button class="btn primary" type="submit">Entrar</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+

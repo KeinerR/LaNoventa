@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Salir - PROGNO{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 style="margin:0 0 10px;">Sesión finalizada</h2>
+  <p class="muted">Puedes volver a ingresar.</p>
+  <div class="row" style="margin-top:14px; justify-content:flex-end;">
+    <a class="btn primary" href="{% url 'accounts:login' %}">Ingresar</a>
+  </div>
+</div>
+{% endblock %}
+
