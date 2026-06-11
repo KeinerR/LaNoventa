@@ -1,19 +1,40 @@
 {% extends 'base.html' %}
 {% block title %}Ingresar - PROGNO{% endblock %}
 {% block content %}
-  <div class="card">
+  <div class="card" style="max-width:480px; margin:20px auto;">
     <h2 style="margin:0 0 10px;">Ingresar</h2>
-    <p class="muted" style="margin:0 0 14px;">Acceso con email y contraseña (con invitación para registrarte).</p>
+    <p class="muted" style="margin:0 0 14px;">Acceso con email y contraseña.</p>
+    
+    {% if form.errors %}
+      <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
+        <div style="font-weight:700; color:var(--primary2);">Error de validación</div>
+        <ul style="margin:6px 0 0; padding-left:20px; font-size:13px;" class="muted">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
     <form method="post">
       {% csrf_token %}
-      <label>Email</label>
-      <input type="email" name="email" required />
-      <label>Contraseña</label>
-      <input type="password" name="password" required />
-      <div class="row" style="margin-top:14px; justify-content:flex-end;">
+      <label for="id_email">Email</label>
+      <input type="email" id="id_email" name="email" value="{{ form.email.value|default:'' }}" required />
+      
+      <label for="id_password">Contraseña</label>
+      <input type="password" id="id_password" name="password" required />
+      
+      <div class="row" style="margin-top:20px; justify-content:space-between; align-items:center;">
+        <a href="{% url 'accounts:register' %}" class="muted" style="font-size:14px; text-decoration:underline;">¿No tienes cuenta? Registrate</a>
         <button class="btn primary" type="submit">Entrar</button>
       </div>
     </form>
   </div>
 {% endblock %}
+
 

@@ -1,40 +1,96 @@
 {% extends 'base.html' %}
-{% block title %}Tabla general - PROGNO{% endblock %}
+{% block title %}{% if current_phase %}{{ current_phase.name }}{% else %}Tabla General{% endif %} - PROGNO{% endblock %}
 {% block content %}
-  <div class="card">
-    <div class="row" style="justify-content:space-between;">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
       <div>
-        <h2 style="margin:0 0 6px;">Tabla general</h2>
-        <div class="muted">Clasificación histórica acumulada</div>
+        <h2 style="margin:0 0 6px;">
+          {% if current_phase %}
+            Tabla: {{ current_phase.name }}
+          {% else %}
+            Tabla General
+          {% endif %}
+        </h2>
+        <div class="muted">
+          {% if current_phase %}
+            Puntos obtenidos en esta jornada activa de {{ tournament.name }}
+          {% else %}
+            Clasificación histórica acumulada de todas las jornadas
+          {% endif %}
+        </div>
       </div>
     </div>
+
+    <!-- Filtros por Jornada / Fase -->
+    {% if phases %}
+      <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="muted" style="font-size:12px; font-weight:750; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Filtrar Jornada:</div>
+        <div class="row" style="gap:8px;">
+          <a href="{% url 'leaderboard:general' %}" class="pill {% if not current_phase %}active{% endif %}" style="text-decoration:none; {% if not current_phase %}background:var(--primary); color:white; border:none;{% endif %}">
+            Acumulada
+          </a>
+          {% for phase in phases %}
+            <a href="{% url 'leaderboard:phase' phase_id=phase.id %}" class="pill {% if current_phase.id == phase.id %}active{% endif %}" style="text-decoration:none; {% if current_phase.id == phase.id %}background:var(--primary); color:white; border:none;{% endif %}">
+              {{ phase.name }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
   </div>
 
   <div style="margin-top:12px; overflow:auto;">
     <table class="table">
       <thead>
         <tr>
-          <th>#</th>
+          <th style="width:50px; text-align:center;">#</th>
           <th>Jugador</th>
-          <th>Puntos</th>
-          <th>Exactos</th>
-          <th>Secos</th>
+          <th style="text-align:center; width:100px;">Puntos</th>
+          <th style="text-align:center; width:90px;">Exactos</th>
+          <th style="text-align:center; width:90px;">Secos</th>
+          <th style="text-align:center; width:90px;">Total Pron.</th>
         </tr>
       </thead>
       <tbody>
         {% for row in rows %}
-          <tr>
-            <td>{{ forloop.counter }}</td>
-            <td style="font-weight:700;">{{ row.user_name }}</td>
-            <td style="font-weight:800;">{{ row.points }}</td>
-            <td>{{ row.exact_scores }}</td>
-            <td>{{ row.sec_results }}</td>
+          <tr {% if row.user_id == user.id %}style="background:color-mix(in oklab, var(--card) 92%, var(--chip));"{% endif %}>
+            <td style="text-align:center; font-weight:800;">
+              {% if forloop.counter == 1 %}
+                <span style="font-size:18px;" title="Líder">🥇</span>
+              {% elif forloop.counter == 2 %}
+                <span style="font-size:18px;" title="Segundo puesto">🥈</span>
+              {% elif forloop.counter == 3 %}
+                <span style="font-size:18px;" title="Tercer puesto">🥉</span>
+              {% else %}
+                {{ forloop.counter }}
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'leaderboard:player_detail' user_id=row.user_id %}" style="font-weight:700; text-decoration:underline; display:flex; align-items:center; gap:8px;">
+                <div style="width:8px; height:8px; border-radius:50%; background:var(--primary);"></div>
+                {{ row.user_name }}
+                {% if row.user_id == user.id %}<span class="pill" style="font-size:10px; padding:2px 6px;">Tú</span>{% endif %}
+              </a>
+            </td>
+            <td style="text-align:center; font-weight:800; font-size:16px; color:var(--primary);">
+              {{ row.points }}
+            </td>
+            <td style="text-align:center;">
+              <span class="pill" style="font-weight:700; background:rgba(79,70,229,0.12); color:var(--primary);">{{ row.exact_scores }}</span>
+            </td>
+            <td style="text-align:center;">
+              <span class="pill" style="font-weight:700; background:rgba(124,58,237,0.12); color:var(--primary2);">{{ row.sec_results }}</span>
+            </td>
+            <td style="text-align:center;" class="muted">
+              {{ row.total_preds }}
+            </td>
           </tr>
         {% empty %}
-          <tr><td colspan="5" class="muted">Aún no hay resultados.</td></tr>
+          <tr><td colspan="6" class="muted" style="text-align:center; padding:20px;">Aún no hay resultados de partidos liquidados.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 {% endblock %}
+
 

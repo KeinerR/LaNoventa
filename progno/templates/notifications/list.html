@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Notificaciones - PROGNO{% endblock %}
+{% block content %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <div>
+        <h2 style="margin:0 0 4px;">Notificaciones</h2>
+        <div class="muted">Avisos y recordatorios de la quiniela</div>
+      </div>
+      {% if unread_count > 0 %}
+        <a href="{% url 'notifications:mark_all_read' %}" class="btn">
+          Marcar todas como leídas
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid" style="gap:10px;">
+    {% for notif in notifications %}
+      <div class="card" style="{% if not notif.is_read %}border-left: 4px solid var(--primary2); background: color-mix(in oklab, var(--card) 95%, var(--chip));{% endif %}">
+        <div class="row" style="justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; gap:12px;">
+          <div>
+            <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:8px;">
+              {% if not notif.is_read %}
+                <div style="width:6px; height:6px; border-radius:50%; background:var(--primary2);"></div>
+              {% endif %}
+              {{ notif.title }}
+            </div>
+            <p style="margin:6px 0 0; font-size:14px;" class="muted">{{ notif.message }}</p>
+            <span style="font-size:11px; margin-top:8px; display:inline-block;" class="muted">{{ notif.created_at|date:"d M, g:i a" }}</span>
+          </div>
+          {% if not notif.is_read %}
+            <a href="{% url 'notifications:mark_read' pk=notif.id %}" class="btn" style="padding:6px 10px; font-size:12px;" title="Marcar como leída">
+              ✓
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="card muted" style="text-align:center; padding:30px;">
+        <div style="font-size:36px; margin-bottom:10px;">🔔</div>
+        No tienes ninguna notificación por el momento.
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

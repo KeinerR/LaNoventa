@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Ingresar Resultado - PROGNO{% endblock %}
+{% block content %}
+  <div class="card" style="max-width:600px; margin:20px auto;">
+    <div style="margin-bottom:14px;">
+      <a href="{% url 'tournament:my_predictions_phase' phase_id=match.phase.id %}" class="muted" style="font-size:13px; text-decoration:underline;">← Volver a la Jornada</a>
+    </div>
+    <h2 style="margin:0 0 4px;">Ingresar Resultado</h2>
+    <div class="muted" style="font-size:14px; margin-bottom:20px;">{{ match.team_a }} vs {{ match.team_b }} ({{ match.phase.name }})</div>
+
+    {% if form.errors %}
+      <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
+        <div style="font-weight:700; color:var(--primary2);">Error de validación</div>
+        <ul style="margin:6px 0 0; padding-left:20px; font-size:13px;" class="muted">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      
+      <div class="two">
+        <div>
+          <label>Goles {{ match.team_a }}</label>
+          <input type="number" min="0" max="20" name="result_a_goals" value="{{ form.result_a_goals.value|default:'' }}" required />
+        </div>
+        <div>
+          <label>Goles {{ match.team_b }}</label>
+          <input type="number" min="0" max="20" name="result_b_goals" value="{{ form.result_b_goals.value|default:'' }}" required />
+        </div>
+      </div>
+
+      <div class="two" style="margin-top:14px;">
+        <div>
+          <label>Primer equipo en anotar</label>
+          <select name="result_first_scorer" required>
+            <option value="" {% if not form.result_first_scorer.value %}selected{% endif %}>— Seleccionar —</option>
+            <option value="none" {% if form.result_first_scorer.value == 'none' %}selected{% endif %}>Ninguno (0-0)</option>
+            <option value="A" {% if form.result_first_scorer.value == 'A' %}selected{% endif %}>{{ match.team_a }}</option>
+            <option value="B" {% if form.result_first_scorer.value == 'B' %}selected{% endif %}>{{ match.team_b }}</option>
+          </select>
+        </div>
+        <div>
+          <label>Tarjeta roja en el partido</label>
+          <select name="result_red_card" required>
+            <option value="" {% if form.result_red_card.value is none %}selected{% endif %}>— Seleccionar —</option>
+            <option value="true" {% if form.result_red_card.value == True or form.result_red_card.value == 'true' %}selected{% endif %}>Sí</option>
+            <option value="false" {% if form.result_red_card.value == False or form.result_red_card.value == 'false' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two" style="margin-top:14px;">
+        <div>
+          <label>¿Hubo penal?</label>
+          <select name="result_penalty" required>
+            <option value="" {% if form.result_penalty.value is none %}selected{% endif %}>— Seleccionar —</option>
+            <option value="true" {% if form.result_penalty.value == True or form.result_penalty.value == 'true' %}selected{% endif %}>Sí</option>
+            <option value="false" {% if form.result_penalty.value == False or form.result_penalty.value == 'false' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+        {% if match.is_knockout %}
+          <div>
+            <label>¿Quién clasifica / avanza?</label>
+            <select name="result_who_advances" required>
+              <option value="" {% if not form.result_who_advances.value %}selected{% endif %}>— Seleccionar —</option>
+              <option value="A" {% if form.result_who_advances.value == 'A' %}selected{% endif %}>{{ match.team_a }}</option>
+              <option value="B" {% if form.result_who_advances.value == 'B' %}selected{% endif %}>{{ match.team_b }}</option>
+            </select>
+          </div>
+        {% endif %}
+      </div>
+
+      <p class="muted" style="font-size:12px; margin-top:20px;">
+        * Nota: "Ambos anotan", "Línea 2.5" y "Valla invicta" se calcularán automáticamente a partir de los goles reales ingresados.
+      </p>
+
+      <div class="row" style="margin-top:24px; justify-content:flex-end;">
+        <button type="submit" class="btn primary">Guardar y Liquidar Pronósticos</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

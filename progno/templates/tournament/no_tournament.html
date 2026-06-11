@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}No hay torneos activos - PROGNO{% endblock %}
+{% block content %}
+  <div class="card" style="text-align:center; padding:40px 20px; max-width:600px; margin:40px auto;">
+    <div style="font-size:48px; margin-bottom:14px;">🏆</div>
+    <h2 style="margin:0 0 10px;">No hay torneos activos</h2>
+    <p class="muted" style="margin:0 0 24px;">En este momento no hay ningún torneo activo registrado en la plataforma.</p>
+    {% if user.is_staff or user.profile.is_admin_or_super %}
+      <a href="/admin/tournament/tournament/add/" class="btn primary">Crear un Torneo</a>
+    {% else %}
+      <p class="muted" style="font-size:14px;">Ponte en contacto con el administrador para iniciar la temporada.</p>
+    {% endif %}
+  </div>
+{% endblock %}

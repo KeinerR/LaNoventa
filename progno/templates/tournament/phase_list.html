@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Jornadas del Torneo - PROGNO{% endblock %}
+{% block content %}
+  <div class="card" style="margin-bottom:16px;">
+    <h2 style="margin:0 0 6px;">Jornadas y Fases</h2>
+    <div class="muted">Listado de etapas de {{ tournament.name }}</div>
+  </div>
+
+  <div class="grid">
+    {% for phase in phases %}
+      <div class="card" style="{% if phase.is_active %}border-left: 4px solid var(--primary); background: color-mix(in oklab, var(--card) 95%, var(--chip));{% endif %}">
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="margin:0 0 4px;">{{ phase.name }}</h3>
+            <div class="muted" style="font-size:13px;">Tipo: {{ phase.get_phase_type_display }} • Partidos: {{ phase.matches.count }}</div>
+          </div>
+          <div class="row" style="gap:10px;">
+            {% if phase.is_active %}
+              <span class="pill" style="background:var(--primary); color:white; border:none;">Jornada Activa</span>
+            {% endif %}
+            <a href="{% url 'tournament:my_predictions_phase' phase_id=phase.id %}" class="btn">
+              Ver Partidos
+            </a>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="card muted" style="text-align:center; padding:20px;">
+        No hay fases registradas para este torneo.
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}
