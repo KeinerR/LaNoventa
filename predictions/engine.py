@@ -31,63 +31,57 @@ def calculate_points(prediction, match):
     real_a = match.result_a_goals
     real_b = match.result_b_goals
 
+    from tournament.scoring_rules import active_rule_map
+
+    rules = active_rule_map(match.phase.tournament)
+
     # ── Score-based points ──
     if pred_a is not None and pred_b is not None:
-        # Exact score: +5
         if pred_a == real_a and pred_b == real_b:
-            points += 5
+            points += rules.get('exact_score').points if 'exact_score' in rules else 0
             exact_hit = True
             result_hit = True  # Exact implies result
         else:
-            # Correct result (winner/draw): +2
             pred_diff = pred_a - pred_b
             real_diff = real_a - real_b
             pred_winner = 'A' if pred_diff > 0 else ('B' if pred_diff < 0 else 'D')
             real_winner = 'A' if real_diff > 0 else ('B' if real_diff < 0 else 'D')
             if pred_winner == real_winner:
-                points += 2
+                points += rules.get('correct_result').points if 'correct_result' in rules else 0
                 result_hit = True
-                
-                # Goal difference match: +1 pt adicional (only if winner is correct)
+
                 if pred_diff == real_diff:
-                    points += 1
+                    points += rules.get('goal_difference').points if 'goal_difference' in rules else 0
 
     # ── Event-based points ──
     
-    # Both teams score: +2
-    if prediction.both_score is not None and match.result_both_score is not None:
+    if 'both_score' in rules and prediction.both_score is not None and match.result_both_score is not None:
         if prediction.both_score == match.result_both_score:
-            points += 2
+            points += rules['both_score'].points
 
-    # Over/under 2.5 line: +2
-    if prediction.line_2_5 and match.result_line_2_5:
+    if 'line_2_5' in rules and prediction.line_2_5 and match.result_line_2_5:
         if prediction.line_2_5 == match.result_line_2_5:
-            points += 2
+            points += rules['line_2_5'].points
 
-    # First team to score: +2
-    if prediction.first_scorer and match.result_first_scorer:
+    if 'first_scorer' in rules and prediction.first_scorer and match.result_first_scorer:
         if prediction.first_scorer == match.result_first_scorer:
-            points += 2
+            points += rules['first_scorer'].points
 
-    # Red card: +3
-    if prediction.red_card is not None and match.result_red_card is not None:
+    if 'red_card' in rules and prediction.red_card is not None and match.result_red_card is not None:
         if prediction.red_card == match.result_red_card:
-            points += 3
+            points += rules['red_card'].points
 
-    # Clean sheet: +2
-    if prediction.clean_sheet and match.result_clean_sheet:
+    if 'clean_sheet' in rules and prediction.clean_sheet and match.result_clean_sheet:
         if prediction.clean_sheet == match.result_clean_sheet:
-            points += 2
+            points += rules['clean_sheet'].points
 
-    # Penalty: +4
-    if prediction.penalty is not None and match.result_penalty is not None:
+    if 'penalty' in rules and prediction.penalty is not None and match.result_penalty is not None:
         if prediction.penalty == match.result_penalty:
-            points += 4
+            points += rules['penalty'].points
 
-    # Who advances (knockout bonus): +3
-    if prediction.who_advances and match.result_who_advances:
+    if 'who_advances' in rules and prediction.who_advances and match.result_who_advances:
         if prediction.who_advances == match.result_who_advances:
-            points += 3
+            points += rules['who_advances'].points
 
     return points, exact_hit, result_hit
 
@@ -108,4 +102,44 @@ def settle_match(match):
         pred.result_hit = result
         pred.save(update_fields=['points', 'exact_score_hit', 'result_hit', 'updated_at'])
         count += 1
+    assign_punishments(match)
     return count
+
+
+def assign_punishments(match):
+    """Assign punishment rules for the match and fully settled phase."""
+    from django.db.models import Sum
+    from predictions.models import Prediction
+    from tournament.models import PunishmentAssignment, PunishmentRule
+
+    rules = PunishmentRule.objects.filter(is_enabled=True, match=match)
+    for rule in rules:
+        _assign_lowest(rule, Prediction.objects.filter(match=match), 'points')
+
+    phase = match.phase
+    if not phase.matches.filter(is_settled=False).exists():
+        phase_rules = PunishmentRule.objects.filter(is_enabled=True, phase=phase, match__isnull=True)
+        phase_scores = (
+            Prediction.objects.filter(match__phase=phase)
+            .values('user')
+            .annotate(points=Sum('points'))
+            .order_by('points', 'user')
+        )
+        for rule in phase_rules:
+            for row in phase_scores[:rule.lowest_count]:
+                PunishmentAssignment.objects.get_or_create(
+                    rule=rule,
+                    user_id=row['user'],
+                    defaults={'points': row['points'] or 0},
+                )
+
+
+def _assign_lowest(rule, predictions, points_field):
+    from tournament.models import PunishmentAssignment
+
+    for pred in predictions.order_by(points_field, 'user_id')[:rule.lowest_count]:
+        PunishmentAssignment.objects.get_or_create(
+            rule=rule,
+            user=pred.user,
+            defaults={'points': pred.points},
+        )

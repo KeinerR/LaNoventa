@@ -1,0 +1,66 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}{{ tournament.name }}{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">{{ tournament.name }}</h1>
+      <div class="muted">{{ tournament.get_format_type_display }} · {{ tournament.get_access_type_display }} · Código {{ tournament.invite_code }}</div>
+    </div>
+    <div class="admin-actions">
+      <a class="btn" href="{% url 'tournament:admin_edit_tournament' tournament_id=tournament.id %}">Editar</a>
+      <a class="btn primary" href="{% url 'tournament:admin_tournament_matches' tournament_id=tournament.id %}">Gestionar partidos</a>
+    </div>
+  </div>
+
+  {% include 'tournament/admin_tournament_tabs.html' %}
+
+  <div class="stats-grid">
+    <div class="stat"><div class="stat-value">{{ team_count }}</div><div class="stat-label">Equipos</div></div>
+    <div class="stat"><div class="stat-value">{{ match_count }}</div><div class="stat-label">Partidos</div></div>
+    <div class="stat"><div class="stat-value">{{ member_count }}</div><div class="stat-label">Participantes</div></div>
+    <div class="stat"><div class="stat-value">{{ pending_results }}</div><div class="stat-label">Resultados pendientes</div></div>
+  </div>
+
+  <div class="module-grid">
+    <div class="module">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <h3 style="margin-bottom:0;">Checklist de configuración</h3>
+        <span class="pill">{{ setup_checklist.completed }}/{{ setup_checklist.total }}</span>
+      </div>
+      <div style="height:8px; background:var(--bg); border:1px solid var(--border); border-radius:999px; overflow:hidden; margin:12px 0 14px;">
+        <div style="height:100%; width:{{ setup_checklist.percent }}%; background:var(--primary);"></div>
+      </div>
+      {% for item in setup_checklist.items %}
+        <div style="display:grid; grid-template-columns:26px 1fr; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);">
+          <div class="pill" style="width:22px; height:22px; padding:0; display:inline-flex; align-items:center; justify-content:center; {% if item.done %}background:var(--primary); color:white; border-color:var(--primary);{% else %}background:var(--bg); color:var(--muted);{% endif %}">
+            {% if item.done %}✓{% else %}·{% endif %}
+          </div>
+          <div>
+            <div style="font-weight:800;">{{ item.label }}</div>
+            {% if not item.done %}<div class="muted" style="font-size:12px; margin-top:2px;">{{ item.hint }}</div>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="module">
+      <h3>Resumen</h3>
+      <p class="muted" style="margin-top:0;">{{ tournament.description|default:"Sin descripción registrada." }}</p>
+      <div class="row">
+        {% if tournament.uses_group_stage %}<span class="pill">Grupos</span>{% endif %}
+        {% if tournament.uses_regular_rounds %}<span class="pill">Jornadas</span>{% endif %}
+        {% if tournament.uses_knockout %}<span class="pill">Eliminatorias</span>{% endif %}
+      </div>
+    </div>
+    <div class="module">
+      <h3>Partidos recientes</h3>
+      {% for match in recent_matches %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;">{{ match.display_team_a }} vs {{ match.display_team_b }}</div>
+          <div class="muted" style="font-size:13px;">{{ match.phase.name }} · {{ match.kickoff|date:"d M, g:i a" }}</div>
+        </div>
+      {% empty %}
+        <div class="empty-state">Este torneo aún no tiene partidos.</div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

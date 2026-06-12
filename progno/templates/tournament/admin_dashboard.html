@@ -1,128 +1,63 @@
-{% extends 'base.html' %}
-{% block title %}Panel de Control - PROGNO{% endblock %}
-{% block content %}
-  <div class="card" style="margin-bottom:16px;">
-    <h2 style="margin:0 0 6px;">Panel de Control</h2>
-    <div class="muted">Gestión de torneos, jornadas y partidos desde la aplicación</div>
-  </div>
-
-  <!-- Gestión de Torneos -->
-  <div class="card" style="margin-bottom:16px;">
-    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">🏆 Torneos</h3>
-      <a href="{% url 'tournament:admin_create_tournament' %}" class="btn primary" style="padding:8px 12px; font-size:13px;">+ Crear Torneo</a>
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Panel de Control{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">Panel de Control</h1>
+      <div class="muted">Resumen operativo y pendientes de la quiniela.</div>
     </div>
-    <div style="overflow-x:auto;">
-      <table class="table" style="font-size:13px;">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Descripción</th>
-            <th style="text-align:center; width:100px;">Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for t in tournaments %}
-            <tr>
-              <td style="font-weight:700;">{{ t.name }}</td>
-              <td class="muted">{{ t.description|default:"—" }}</td>
-              <td style="text-align:center;">
-                {% if t.is_active %}
-                  <span class="pill" style="background:#10b981; color:white; border:none; font-size:11px;">Activo</span>
-                {% else %}
-                  <span class="pill" style="font-size:11px;">Inactivo</span>
-                {% endif %}
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="3" class="muted" style="text-align:center;">No hay torneos registrados.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="admin-actions">
+      <a class="btn primary" href="{% url 'tournament:admin_create_tournament' %}">Crear torneo</a>
+      <a class="btn" href="{% url 'tournament:admin_upload_teams' %}">Cargar equipos CSV</a>
+      <a class="btn" href="{% url 'tournament:admin_results' %}">Cargar resultado</a>
     </div>
   </div>
 
-  <!-- Gestión de Jornadas / Fases -->
-  <div class="card" style="margin-bottom:16px;">
-    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">📅 Jornadas / Fases</h3>
-      <a href="{% url 'tournament:admin_create_phase' %}" class="btn primary" style="padding:8px 12px; font-size:13px;">+ Crear Jornada</a>
-    </div>
-    <div style="overflow-x:auto;">
-      <table class="table" style="font-size:13px;">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Torneo</th>
-            <th>Tipo</th>
-            <th style="text-align:center;">Orden</th>
-            <th style="text-align:center; width:100px;">Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for p in phases %}
-            <tr>
-              <td style="font-weight:700;">{{ p.name }}</td>
-              <td>{{ p.tournament.name }}</td>
-              <td class="muted">{{ p.get_phase_type_display }}</td>
-              <td style="text-align:center;">{{ p.order }}</td>
-              <td style="text-align:center;">
-                {% if p.is_active %}
-                  <span class="pill" style="background:var(--primary); color:white; border:none; font-size:11px;">Activa</span>
-                {% else %}
-                  <span class="pill" style="font-size:11px;">Inactiva</span>
-                {% endif %}
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="5" class="muted" style="text-align:center;">No hay jornadas registradas.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+  <div class="stats-grid">
+    <div class="stat"><div class="stat-value">{{ metrics.active_tournaments }}</div><div class="stat-label">Torneos activos</div></div>
+    <div class="stat"><div class="stat-value">{{ metrics.teams }}</div><div class="stat-label">Equipos habilitados</div></div>
+    <div class="stat"><div class="stat-value">{{ metrics.open_matches }}</div><div class="stat-label">Partidos abiertos</div></div>
+    <div class="stat"><div class="stat-value">{{ metrics.pending_punishments }}</div><div class="stat-label">Castigos pendientes</div></div>
   </div>
 
-  <!-- Gestión de Partidos -->
-  <div class="card">
-    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">⚽ Partidos</h3>
-      <a href="{% url 'tournament:admin_create_match' %}" class="btn primary" style="padding:8px 12px; font-size:13px;">+ Crear Partido</a>
+  <div class="module-grid">
+    <div class="module">
+      <h3>Próximos partidos</h3>
+      {% for match in upcoming_matches %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;">{{ match.display_team_a }} vs {{ match.display_team_b }}</div>
+          <div class="muted" style="font-size:13px;">{{ match.phase.tournament.name }} · {{ match.kickoff|date:"d M, g:i a" }}</div>
+        </div>
+      {% empty %}
+        <div class="empty-state">No hay partidos próximos.</div>
+      {% endfor %}
     </div>
-    <div style="overflow-x:auto;">
-      <table class="table" style="font-size:13px;">
-        <thead>
-          <tr>
-            <th>Partido</th>
-            <th>Jornada / Torneo</th>
-            <th>Kickoff</th>
-            <th style="text-align:center;">Real</th>
-            <th style="text-align:center; width:120px;">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for m in matches %}
-            <tr>
-              <td style="font-weight:700;">{{ m.team_a }} vs {{ m.team_b }}</td>
-              <td>{{ m.phase.name }} ({{ m.phase.tournament.name }})</td>
-              <td class="muted">{{ m.kickoff|date:"d M, g:i a" }}</td>
-              <td style="text-align:center; font-weight:800;">
-                {% if m.has_result %}
-                  <span style="color:#10b981;">{{ m.result_a_goals }} - {{ m.result_b_goals }}</span>
-                {% else %}
-                  <span class="muted">—</span>
-                {% endif %}
-              </td>
-              <td style="text-align:center;">
-                <a href="{% url 'tournament:enter_result' match_id=m.id %}" class="btn" style="padding:4px 8px; font-size:11px; background:var(--primary2); color:white; border:none;">
-                  {% if m.has_result %}Editar Pts{% else %}Cargar Pts{% endif %}
-                </a>
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="5" class="muted" style="text-align:center;">No hay partidos registrados.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <div class="module">
+      <h3>Resultados pendientes</h3>
+      {% for match in pending_results %}
+        <div class="row" style="justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-weight:800;">{{ match.display_team_a }} vs {{ match.display_team_b }}</div>
+            <div class="muted" style="font-size:13px;">{{ match.phase.tournament.name }}</div>
+          </div>
+          <a class="btn" style="padding:7px 10px; font-size:12px;" href="{% url 'tournament:enter_result' match_id=match.id %}">Cargar</a>
+        </div>
+      {% empty %}
+        <div class="empty-state">No hay resultados vencidos por cargar.</div>
+      {% endfor %}
+    </div>
+
+    <div class="module">
+      <h3>Equipos sin grupo</h3>
+      {% for slot in ungrouped_slots %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;">{{ slot.team.name }}</div>
+          <div class="muted" style="font-size:13px;">{{ slot.tournament.name }}</div>
+        </div>
+      {% empty %}
+        <div class="empty-state">Todos los equipos activos tienen grupo.</div>
+      {% endfor %}
     </div>
   </div>
 {% endblock %}

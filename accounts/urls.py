@@ -6,5 +6,6 @@ app_name = 'accounts'
 urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('registro/', views.register_view, name='register'),
+    path('unirse-torneo/', views.join_tournament_view, name='join_tournament'),
     path('logout/', views.logout_view, name='logout'),
 ]

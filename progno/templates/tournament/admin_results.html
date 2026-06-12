@@ -1,0 +1,60 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Resultados{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">Resultados</h1>
+      <div class="muted">Cola operativa para cargar resultados y liquidar puntos.</div>
+    </div>
+  </div>
+
+  <form class="filterbar" method="get" style="grid-template-columns:220px auto;">
+    <div>
+      <label for="status">Vista</label>
+      <select id="status" name="status">
+        <option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Cerrados sin resultado</option>
+        <option value="closing" {% if filters.status == 'closing' %}selected{% endif %}>Próximos a cerrar</option>
+        <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Abiertos</option>
+        <option value="unsettled" {% if filters.status == 'unsettled' %}selected{% endif %}>Resultado sin liquidar</option>
+        <option value="settled" {% if filters.status == 'settled' %}selected{% endif %}>Liquidados</option>
+        <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Todos</option>
+      </select>
+    </div>
+    <button class="btn primary" type="submit">Ver</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Partido</th><th>Torneo</th><th>Cierre</th><th>Resultado</th><th>Estado</th><th>Acción</th></tr></thead>
+      <tbody>
+        {% for match in matches %}
+          <tr>
+            <td><strong>{{ match.display_team_a }} vs {{ match.display_team_b }}</strong><div class="muted" style="font-size:12px;">{{ match.phase.name }}</div></td>
+            <td>{{ match.phase.tournament.name }}</td>
+            <td>{{ match.bet_closed_at|date:"d M, g:i a" }}<div class="muted" style="font-size:12px;">Inicio {{ match.kickoff|date:"d M, g:i a" }}</div></td>
+            <td>{% if match.has_result %}<strong>{{ match.result_a_goals }} - {{ match.result_b_goals }}</strong>{% else %}<span class="pill status-warn">Pendiente</span>{% endif %}</td>
+            <td>
+              {% if match.is_settled %}
+                <span class="pill status-ok">Liquidado</span>
+                <div class="muted" style="font-size:12px; margin-top:4px;">
+                  {{ match.settled_prediction_count }} pronósticos
+                  {% if match.result_entered_by %} · {{ match.result_entered_by.get_full_name|default:match.result_entered_by.username }}{% endif %}
+                </div>
+              {% elif match.has_result %}
+                <span class="pill status-warn">Por liquidar</span>
+              {% elif match.is_bet_closed %}
+                <span class="pill status-warn">Sin resultado</span>
+              {% else %}
+                <span class="pill status-muted">Abierto</span>
+              {% endif %}
+            </td>
+            <td><a class="btn primary" style="padding:8px 10px; font-size:12px;" href="{% url 'tournament:enter_result' match_id=match.id %}">{% if match.has_result %}Revisar{% else %}Cargar{% endif %}</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state">No hay partidos en esta cola.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'pagination.html' with page_obj=matches %}
+{% endblock %}

@@ -2,7 +2,7 @@ import datetime
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from django.contrib.auth.models import User
-from tournament.models import Tournament, Phase, Match
+from tournament.models import Team, Tournament, Phase, Match, TournamentMembership, PrizeRule, PunishmentRule
 from accounts.models import InvitationCode, Profile
 
 
@@ -46,6 +46,10 @@ class Command(BaseCommand):
             defaults={
                 'description': 'Torneo de predicciones de la Copa América con amigos.',
                 'is_active': True,
+                'owner': admin_user,
+                'entry_fee': 50000,
+                'budget': 0,
+                'prize_distribution': {'1': 70, '2': 30},
             }
         )
         if created:
@@ -53,6 +57,18 @@ class Command(BaseCommand):
 
         # 4. Create Phases
         now = timezone.now()
+        teams = {}
+        for name, code in [
+            ('Argentina', 'ARG'), ('Canadá', 'CAN'), ('Perú', 'PER'),
+            ('Chile', 'CHI'), ('Brasil', 'BRA'), ('Uruguay', 'URU'),
+        ]:
+            teams[name], _ = Team.objects.get_or_create(
+                name=name,
+                defaults={'short_name': name, 'code': code, 'country': name, 'is_enabled': True},
+            )
+
+        PrizeRule.objects.get_or_create(tournament=tournament, place=1, defaults={'percentage': 70})
+        PrizeRule.objects.get_or_create(tournament=tournament, place=2, defaults={'percentage': 30})
         
         # Phase 1: Group Stage (Active)
         p1, created = Phase.objects.get_or_create(
@@ -68,6 +84,8 @@ class Command(BaseCommand):
             # Matches for Phase 1 (Closing in 2 hours / 1 day)
             m1 = Match.objects.create(
                 phase=p1,
+                team_a_ref=teams['Argentina'],
+                team_b_ref=teams['Canadá'],
                 team_a='Argentina',
                 team_b='Canadá',
                 kickoff=now + datetime.timedelta(hours=2, minutes=15),
@@ -75,12 +93,21 @@ class Command(BaseCommand):
             )
             m2 = Match.objects.create(
                 phase=p1,
+                team_a_ref=teams['Perú'],
+                team_b_ref=teams['Chile'],
                 team_a='Perú',
                 team_b='Chile',
                 kickoff=now + datetime.timedelta(days=1),
                 is_knockout=False,
             )
             self.stdout.write(self.style.SUCCESS('Creada Fase de Grupos - Jornada 1 con 2 partidos.'))
+        PunishmentRule.objects.get_or_create(
+            tournament=tournament,
+            phase=p1,
+            scope='phase',
+            title='Llevar la camiseta rival',
+            defaults={'description': 'El último de la jornada debe usar la camiseta del rival en la próxima reunión.'},
+        )
 
         # Phase 2: Knockout Stage
         p2, created = Phase.objects.get_or_create(
@@ -95,6 +122,8 @@ class Command(BaseCommand):
         if created:
             m3 = Match.objects.create(
                 phase=p2,
+                team_a_ref=teams['Brasil'],
+                team_b_ref=teams['Uruguay'],
                 team_a='Brasil',
                 team_b='Uruguay',
                 kickoff=now + datetime.timedelta(days=7),
@@ -123,3 +152,19 @@ class Command(BaseCommand):
                 user.set_password(password)
                 user.save()
                 self.stdout.write(self.style.SUCCESS(f'Jugador creado: {first_name} ({email})'))
+            TournamentMembership.objects.get_or_create(
+                tournament=tournament,
+                user=user,
+                defaults={
+                    'role': 'player',
+                    'status': 'active',
+                    'entry_paid': True,
+                    'contribution_amount': tournament.entry_fee,
+                },
+            )
+
+        TournamentMembership.objects.get_or_create(
+            tournament=tournament,
+            user=admin_user,
+            defaults={'role': 'owner', 'status': 'active', 'entry_paid': False},
+        )

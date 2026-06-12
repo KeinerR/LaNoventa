@@ -1,0 +1,81 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Carga masiva de equipos{% endblock %}
+{% block admin_content %}
+  <div class="module" style="margin-bottom:16px;">
+    <div class="row" style="justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h1 class="admin-title">Carga masiva de equipos</h1>
+        <div class="muted" style="font-size:14px;">Importa selecciones/equipos y asígnalos a un torneo, grupo y seed desde CSV.</div>
+      </div>
+      <span class="pill">CSV</span>
+    </div>
+  </div>
+
+  <div class="two" style="align-items:start;">
+    <div class="module">
+      {% if form.errors %}
+        <div style="border-left:4px solid var(--primary2); background:var(--bg); margin-bottom:14px; padding:10px 14px; border-radius:8px;">
+          <div style="font-weight:700; color:var(--primary2);">Error de validación</div>
+          <ul style="margin:6px 0 0; padding-left:20px; font-size:13px;" class="muted">
+            {% for field in form %}
+              {% for error in field.errors %}
+                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+              {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+          <div style="margin-bottom:14px;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+              <div class="muted" style="font-size:11px; margin-top:4px;">{{ field.help_text }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <div class="row" style="justify-content:flex-end; margin-top:20px;">
+          <button type="submit" class="btn primary">Importar equipos</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="module">
+      <h3 style="margin:0 0 10px;">Formato esperado</h3>
+      <div class="muted" style="font-size:13px; margin-bottom:12px;">La primera fila debe tener encabezados. Solo `name` es obligatorio.</div>
+      <pre style="margin:0; white-space:pre-wrap; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; overflow:auto; font-size:13px;">name,short_name,code,country,group,seed
+Argentina,Argentina,ARG,Argentina,A,1
+Brasil,Brasil,BRA,Brasil,A,2
+Uruguay,Uruguay,URU,Uruguay,B,1</pre>
+      <div class="footer-note">Si marcas reemplazar asociaciones, los equipos existentes del torneo quedan inhabilitados y el CSV define la nueva lista activa.</div>
+    </div>
+  </div>
+
+  {% if result %}
+    <div class="module" style="margin-top:16px;">
+      <h3 style="margin:0 0 12px;">Resultado de importación</h3>
+      <div class="row" style="gap:8px; margin-bottom:12px;">
+        <span class="pill">{{ result.created }} creados</span>
+        <span class="pill">{{ result.updated }} actualizados</span>
+        <span class="pill">{{ result.linked }} asociados</span>
+        <span class="pill">{{ result.groups }} grupos nuevos</span>
+      </div>
+      {% if result.errors %}
+        <div style="font-weight:700; margin-bottom:8px;">Filas con error</div>
+        <ul class="muted" style="margin:0; padding-left:20px;">
+          {% for error in result.errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="muted">Archivo procesado sin errores.</div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

@@ -6,7 +6,7 @@
     <h2 style="margin:0 0 10px;">No hay torneos activos</h2>
     <p class="muted" style="margin:0 0 24px;">En este momento no hay ningún torneo activo registrado en la plataforma.</p>
     {% if user.is_staff or user.profile.is_admin_or_super %}
-      <a href="/admin/tournament/tournament/add/" class="btn primary">Crear un Torneo</a>
+      <a href="{% url 'tournament:admin_create_tournament' %}" class="btn primary">Crear torneo</a>
     {% else %}
       <p class="muted" style="font-size:14px;">Ponte en contacto con el administrador para iniciar la temporada.</p>
     {% endif %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Unirse a torneo - PROGNO{% endblock %}
+{% block content %}
+  <div class="card" style="max-width:520px; margin:20px auto;">
+    <h2 style="margin:0 0 10px;">Unirse a torneo</h2>
+    <p class="muted" style="margin:0 0 14px;">Ingresa el código del torneo que te compartió el administrador.</p>
+
+    {% if form.errors %}
+      <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
+        <div style="font-weight:700; color:var(--primary2);">Error de validación</div>
+        <ul style="margin:6px 0 0; padding-left:20px; font-size:13px;" class="muted">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <label for="id_invite_code">Código del torneo</label>
+      <input type="text" id="id_invite_code" name="invite_code" value="{{ form.invite_code.value|default:'' }}" required />
+      <div class="row" style="margin-top:20px; justify-content:flex-end;">
+        <button class="btn primary" type="submit">Unirme</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

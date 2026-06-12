@@ -36,6 +36,40 @@
         </div>
       </div>
     {% endif %}
+
+    {% if not current_phase %}
+      <form method="get" style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="two">
+          <div>
+            <label>Torneo</label>
+            <select name="tournament">
+              <option value="">Activo</option>
+              {% for option in tournaments %}
+                <option value="{{ option.id }}" {% if filters.tournament == option.id|stringformat:"s" %}selected{% endif %}>{{ option.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label>Año</label>
+            <input type="number" name="year" min="2020" max="2100" value="{{ filters.year }}" placeholder="Todos" />
+          </div>
+        </div>
+        <div class="two" style="margin-top:10px;">
+          <div>
+            <label>Desde</label>
+            <input type="date" name="from" value="{{ filters.from }}" />
+          </div>
+          <div>
+            <label>Hasta</label>
+            <input type="date" name="to" value="{{ filters.to }}" />
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end; gap:8px; margin-top:12px;">
+          <a href="{% url 'leaderboard:general' %}" class="btn">Limpiar</a>
+          <button type="submit" class="btn primary">Filtrar</button>
+        </div>
+      </form>
+    {% endif %}
   </div>
 
   <!-- Panel de Resumen de Usuario (Dashboard Personalizado) -->
@@ -123,6 +157,5 @@
       </tbody>
     </table>
   </div>
+  {% include 'pagination.html' with page_obj=rows %}
 {% endblock %}
-
-

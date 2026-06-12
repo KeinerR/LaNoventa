@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}{% block admin_title %}Panel de Control{% endblock %} - PROGNO{% endblock %}
+{% block head %}
+  <style>
+    .admin-shell{display:grid; gap:16px;}
+    .admin-sidebar{display:flex; gap:8px; overflow-x:auto; padding:4px 0;}
+    .admin-sidebar a{white-space:nowrap; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); font-weight:700; font-size:13px;}
+    .admin-sidebar a.active{background:var(--primary); border-color:var(--primary); color:#fff;}
+    .admin-main{min-width:0;}
+    .admin-header{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px;}
+    .admin-title{margin:0 0 5px; font-size:24px;}
+    .admin-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;}
+    .stats-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:16px;}
+    .stat{border:1px solid var(--border); border-radius:8px; background:var(--card); padding:14px;}
+    .stat-value{font-size:26px; font-weight:900; line-height:1;}
+    .stat-label{margin-top:6px; color:var(--muted); font-size:13px;}
+    .module-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;}
+    .module{border:1px solid var(--border); border-radius:8px; background:var(--card); padding:14px;}
+    .module h3{margin:0 0 10px; font-size:16px;}
+    .filterbar{display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:12px;}
+    .tabs{display:flex; gap:8px; overflow-x:auto; margin:0 0 16px; padding-bottom:2px;}
+    .tabs a{white-space:nowrap; border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:13px; font-weight:800; background:var(--card);}
+    .tabs a.active{background:var(--chip); color:var(--primary); border-color:color-mix(in oklab, var(--primary) 35%, var(--border));}
+    .status-ok{background:#10b981; color:white; border:none;}
+    .status-warn{background:#f59e0b; color:#111827; border:none;}
+    .status-muted{background:var(--bg); color:var(--muted);}
+    .table-wrap{overflow-x:auto;}
+    .empty-state{border:1px dashed var(--border); border-radius:8px; padding:20px; color:var(--muted); text-align:center;}
+    .drop-zone{transition:border-color .16s ease, background .16s ease;}
+    .drop-zone.drag-over{border-color:var(--primary); background:color-mix(in oklab, var(--card) 78%, var(--chip));}
+    .team-chip{cursor:grab; user-select:none;}
+    .team-chip:active{cursor:grabbing;}
+    @media (min-width: 940px){
+      .admin-shell{grid-template-columns:220px minmax(0, 1fr); align-items:start;}
+      .admin-sidebar{position:sticky; top:92px; display:flex; flex-direction:column; overflow:visible;}
+      .filterbar{grid-template-columns:minmax(220px, 1fr) 180px auto; align-items:end;}
+    }
+  </style>
+  {% block admin_head %}{% endblock %}
+{% endblock %}
+{% block content %}
+  <div class="admin-shell">
+    <nav class="admin-sidebar">
+      <a href="{% url 'tournament:admin_dashboard' %}" class="{% if active_admin == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'tournament:admin_tournaments' %}" class="{% if active_admin == 'tournaments' %}active{% endif %}">Torneos</a>
+      <a href="{% url 'tournament:admin_results' %}" class="{% if active_admin == 'results' %}active{% endif %}">Resultados</a>
+      <a href="{% url 'tournament:admin_finance' %}" class="{% if active_admin == 'finance' %}active{% endif %}">Premios y Finanzas</a>
+      <a href="{% url 'tournament:admin_punishments' %}" class="{% if active_admin == 'punishments' %}active{% endif %}">Castigos</a>
+      <a href="{% url 'tournament:admin_users' %}" class="{% if active_admin == 'users' %}active{% endif %}">Usuarios</a>
+      <a href="/admin/">Django Admin</a>
+    </nav>
+    <section class="admin-main">
+      {% block admin_content %}{% endblock %}
+    </section>
+  </div>
+{% endblock %}

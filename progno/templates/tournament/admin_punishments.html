@@ -1,0 +1,51 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Castigos{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">Castigos</h1>
+      <div class="muted">Reglas y asignaciones pendientes para los participantes.</div>
+    </div>
+  </div>
+
+  <div class="module-grid" style="margin-bottom:16px;">
+    <div class="module">
+      <h3>Reglas</h3>
+      {% for rule in rules %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;">{{ rule.title }}</div>
+          <div class="muted" style="font-size:13px;">{{ rule.tournament.name }} · {{ rule.get_scope_display }} · {{ rule.lowest_count }} castigado(s)</div>
+        </div>
+      {% empty %}
+        <div class="empty-state">No hay reglas de castigo.</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% include 'pagination.html' with page_obj=rules %}
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Usuario</th><th>Castigo</th><th>Torneo</th><th>Puntos</th><th>Estado</th><th>Asignado</th></tr></thead>
+      <tbody>
+        {% for assignment in assignments %}
+          <tr>
+            <td><strong>{{ assignment.user }}</strong></td>
+            <td>{{ assignment.rule.title }}</td>
+            <td>{{ assignment.rule.tournament.name }}</td>
+            <td>{{ assignment.points }}</td>
+            <td>
+              {% if assignment.status == 'pending' %}
+                <span class="pill status-warn">{{ assignment.get_status_display }}</span>
+              {% else %}
+                <span class="pill status-ok">{{ assignment.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>{{ assignment.assigned_at|date:"d M, g:i a" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state">No hay castigos asignados.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

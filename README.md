@@ -11,8 +11,10 @@ PROGNO es una aplicación web responsive de quinielas deportivas diseñada espec
    - Registro privado restringido con códigos de invitación autogenerados.
    - Roles definidos: Super Administrador, Administrador y Jugador.
 
-2. **Jornadas y Bloqueo de Cierre**:
-   - Bloqueo automático de apuestas 15 minutos antes de la hora del partido.
+2. **Torneos flexibles, Jornadas y Bloqueo de Cierre**:
+   - Torneos privados por código o públicos, con formato mundial, liga, eliminatoria o híbrido.
+   - Modelado opcional de grupos, jornadas regulares y fases eliminatorias.
+   - Bloqueo automático de apuestas 30 minutos antes de la hora del partido.
    - Cuentas atrás dinámicas y vistas de solo lectura.
    - Acceso transparente para ver las predicciones de los rivales una vez cerrada la apuesta.
 
@@ -35,10 +37,19 @@ PROGNO es una aplicación web responsive de quinielas deportivas diseñada espec
 
 5. **Panel de Control Front-end**:
    - Los administradores pueden gestionar torneos, jornadas y partidos directamente desde la aplicación sin necesidad de usar el Administrador de Django.
+   - Carga masiva de equipos por torneo desde CSV con columnas `name`, `short_name`, `code`, `country`, `group`, `seed`.
+   - Tablero visual de equipos asociados por torneo y grupo, con movimiento drag-and-drop entre grupos.
 
 6. **Notificaciones**:
    - Notificaciones in-app.
    - Comando programable para alertas de cierre de apuestas.
+
+7. **Comunidades, Premios y Gamificación**:
+   - Membresías por torneo con cuota de entrada, aportes pagados y cálculo de pozo.
+   - Reglas de distribución de premios y palmarés histórico.
+   - Castigos configurables para el peor puntaje de una jornada o partido.
+
+La arquitectura ER y los endpoints REST propuestos están documentados en `docs/arquitectura_quinielas.md`.
 
 ---
 

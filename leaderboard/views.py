@@ -1,31 +1,72 @@
 from django.shortcuts import render, get_object_or_404
+from django.shortcuts import redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.contrib.auth.models import User
 from django.db.models import Sum, Count, Q, Case, When, IntegerField, BooleanField
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
 from predictions.models import Prediction
-from tournament.models import Tournament, Phase
+from tournament.models import Tournament, Phase, TournamentMembership
 
 
 def _get_active_tournament():
     return Tournament.objects.filter(is_active=True).first()
 
 
+def _is_admin_user(user):
+    return user.is_staff or (hasattr(user, 'profile') and user.profile.is_admin_or_super)
+
+
+def _can_view_tournament_table(user, tournament):
+    if _is_admin_user(user):
+        return True
+    if not tournament:
+        return False
+    return TournamentMembership.objects.filter(tournament=tournament, user=user, status='active').exists()
+
+
+def _paginate(request, rows, per_page=25):
+    return Paginator(rows, per_page).get_page(request.GET.get('page'))
+
+
 @login_required
 def general_view(request):
     """General leaderboard: accumulated ranking across all phases."""
-    tournament = _get_active_tournament()
+    tournaments = Tournament.objects.all()
+    tournament_id = request.GET.get('tournament')
+    date_from = parse_date(request.GET.get('from') or '')
+    date_to = parse_date(request.GET.get('to') or '')
+    year = request.GET.get('year') or ''
 
-    rows = _build_ranking(tournament=tournament)
+    if tournament_id:
+        tournament = get_object_or_404(Tournament, pk=tournament_id)
+    else:
+        tournament = _get_active_tournament()
+
+    if not _can_view_tournament_table(request.user, tournament):
+        messages.error(request, 'No tienes permisos para ver la tabla de este torneo.')
+        return redirect('tournament:admin_dashboard' if _is_admin_user(request.user) else 'accounts:join_tournament')
+
+    rows = _build_ranking(tournament=tournament, date_from=date_from, date_to=date_to, year=year)
+    page_obj = _paginate(request, rows)
 
     phases = []
     if tournament:
         phases = tournament.phases.all()
 
     ctx = {
-        'rows': rows,
+        'rows': page_obj,
         'tournament': tournament,
+        'tournaments': tournaments,
         'phases': phases,
         'current_phase': None,
+        'filters': {
+            'tournament': str(tournament.id) if tournament else '',
+            'from': request.GET.get('from', ''),
+            'to': request.GET.get('to', ''),
+            'year': year,
+        },
     }
     return render(request, 'leaderboard/general.html', ctx)
 
@@ -35,11 +76,15 @@ def phase_view(request, phase_id):
     """Leaderboard for a specific phase/jornada."""
     phase = get_object_or_404(Phase, pk=phase_id)
     tournament = phase.tournament
+    if not _can_view_tournament_table(request.user, tournament):
+        messages.error(request, 'No tienes permisos para ver la tabla de este torneo.')
+        return redirect('tournament:admin_dashboard' if _is_admin_user(request.user) else 'accounts:join_tournament')
     rows = _build_ranking(phase=phase)
+    page_obj = _paginate(request, rows)
     phases = tournament.phases.all()
 
     ctx = {
-        'rows': rows,
+        'rows': page_obj,
         'tournament': tournament,
         'phases': phases,
         'current_phase': phase,
@@ -52,6 +97,9 @@ def player_detail_view(request, user_id):
     """Detailed stats for a single player."""
     player = get_object_or_404(User, pk=user_id)
     tournament = _get_active_tournament()
+    if not (_is_admin_user(request.user) or request.user.id == player.id):
+        messages.error(request, 'No tienes permisos para ver el detalle de este jugador.')
+        return redirect('leaderboard:general')
 
     preds = Prediction.objects.filter(user=player, match__is_settled=True)
     if tournament:
@@ -105,7 +153,7 @@ def player_detail_view(request, user_id):
     return render(request, 'leaderboard/player_detail.html', ctx)
 
 
-def _build_ranking(tournament=None, phase=None):
+def _build_ranking(tournament=None, phase=None, date_from=None, date_to=None, year=''):
     """Build ranked list of players with tiebreaker logic.
 
     Tiebreaker order:
@@ -119,6 +167,12 @@ def _build_ranking(tournament=None, phase=None):
         filters &= Q(match__phase=phase)
     elif tournament:
         filters &= Q(match__phase__tournament=tournament)
+    if date_from:
+        filters &= Q(match__kickoff__date__gte=date_from)
+    if date_to:
+        filters &= Q(match__kickoff__date__lte=date_to)
+    if year:
+        filters &= Q(match__kickoff__year=year)
 
     rows = (
         Prediction.objects.filter(filters)

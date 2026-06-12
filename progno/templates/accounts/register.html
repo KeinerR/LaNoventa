@@ -3,7 +3,7 @@
 {% block content %}
   <div class="card" style="max-width:520px; margin:20px auto;">
     <h2 style="margin:0 0 10px;">Registro</h2>
-    <p class="muted" style="margin:0 0 14px;">El registro está cerrado. Usa un código de invitación generado por el admin.</p>
+    <p class="muted" style="margin:0 0 14px;">Usa un código de invitación global o el código del torneo que te compartió el admin.</p>
     
     {% if form.errors %}
       <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
@@ -35,7 +35,7 @@
       <label for="id_password2">Repetir contraseña</label>
       <input type="password" id="id_password2" name="password2" required />
       
-      <label for="id_invitation_code">Código de invitación</label>
+      <label for="id_invitation_code">Código de invitación o torneo</label>
       <input type="text" id="id_invitation_code" name="invitation_code" value="{{ form.invitation_code.value|default:'' }}" required />
       
       <div class="row" style="margin-top:20px; justify-content:space-between; align-items:center;">
@@ -45,5 +45,4 @@
     </form>
   </div>
 {% endblock %}
-
 

@@ -63,6 +63,113 @@
     .save-banner.visible {
       transform: translateX(-50%) translateY(0);
     }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    @media (min-width: 720px) {
+      .summary-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .summary-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: color-mix(in oklab, var(--card) 92%, var(--chip));
+    }
+    .summary-value { font-size: 20px; font-weight: 900; line-height: 1; }
+    .summary-label { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .match-card { position: relative; }
+    .match-card.pending-pick {
+      border-left: 4px solid #f59e0b;
+      background: color-mix(in oklab, var(--card) 94%, #fef3c7);
+    }
+    .match-state { border: none; font-weight: 800; }
+    .status-open { background: #ecfdf5; color: #047857; }
+    .status-soon { background: #fef3c7; color: #92400e; }
+    .status-closed { background: #f1f5f9; color: #475569; }
+    .status-settled { background: #e0f2fe; color: #0369a1; }
+    html[data-theme="dark"] .status-open { background: rgba(16,185,129,.14); color: #6ee7b7; }
+    html[data-theme="dark"] .status-soon { background: rgba(245,158,11,.16); color: #fbbf24; }
+    html[data-theme="dark"] .status-closed { background: rgba(148,163,184,.16); color: #cbd5e1; }
+    html[data-theme="dark"] .status-settled { background: rgba(14,165,233,.16); color: #7dd3fc; }
+    .section-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: .4px;
+      margin-top: 14px;
+      text-transform: uppercase;
+    }
+    .saved-state {
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .quiniela-controls {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .filter-pills, .page-size-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .filter-pills::-webkit-scrollbar, .page-size-pills::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .filter-pill.active, .page-size-pill.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: color-mix(in oklab, var(--card) 72%, var(--chip));
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+    .filter-pill.active .filter-count {
+      background: rgba(255,255,255,.22);
+      color: white;
+    }
+    .list-meta {
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .pagination-bar {
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0 86px;
+    }
+    @media (min-width: 760px) {
+      .quiniela-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+      }
+    }
   </style>
 {% endblock %}
 
@@ -74,6 +181,13 @@
         <div class="muted" style="font-size:14px;">{{ stage_desc }}</div>
       </div>
       <div class="pill">{{ bet_state }}</div>
+    </div>
+    <div class="summary-strip">
+      <div class="summary-item"><div class="summary-value">{{ summary.open }}</div><div class="summary-label">Abiertos</div></div>
+      <div class="summary-item"><div class="summary-value">{{ summary.closing_soon }}</div><div class="summary-label">Cierran pronto</div></div>
+      <div class="summary-item"><div class="summary-value">{{ summary.closed }}</div><div class="summary-label">Cerrados</div></div>
+      <div class="summary-item"><div class="summary-value">{{ summary.settled }}</div><div class="summary-label">Liquidados</div></div>
+      <div class="summary-item"><div class="summary-value">{{ summary.pending }}</div><div class="summary-label">Pendientes</div></div>
     </div>
 
     <!-- Filtros de Jornadas -->
@@ -89,13 +203,48 @@
         </div>
       </div>
     {% endif %}
+
+    <div class="quiniela-controls">
+      <div>
+        <div class="muted" style="font-size:12px; font-weight:750; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Filtrar partidos:</div>
+        <div class="filter-pills">
+          {% for item in filter_links %}
+            <a href="{{ item.url }}" class="pill filter-pill {% if item.active %}active{% endif %}">
+              {{ item.label }}
+              <span class="filter-count">{{ item.count }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="muted" style="font-size:12px; font-weight:750; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Por página:</div>
+        <div class="page-size-pills">
+          {% for item in page_size_links %}
+            <a href="{{ item.url }}" class="pill page-size-pill {% if item.active %}active{% endif %}" style="text-decoration:none; flex-shrink:0;">{{ item.value }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="grid" style="margin-top:12px; padding-bottom: 80px;">
+    <div class="row list-meta">
+      <div class="muted" style="font-size:13px;">
+        {% if pagination.total_filtered %}
+          Mostrando {{ pagination.start }}-{{ pagination.end }} de {{ pagination.total_filtered }} partidos
+        {% else %}
+          No hay partidos para este filtro
+        {% endif %}
+      </div>
+      {% if pagination.page_obj.has_other_pages %}
+        <div class="pill">Página {{ pagination.page_obj.number }} de {{ pagination.page_obj.paginator.num_pages }}</div>
+      {% endif %}
+    </div>
+
     <form method="post" id="predictions-form">
       {% csrf_token %}
       {% for match in matches %}
-        <div class="card" style="margin-bottom: 12px; {% if match.has_result %}border-left: 4px solid #10b981; background:rgba(16,185,129,0.02);{% endif %}">
+        <div class="card match-card {% if not match.readonly and not match.has_score_prediction %}pending-pick{% endif %}" style="margin-bottom: 12px; {% if match.has_result %}border-left: 4px solid #10b981;{% endif %}">
           <div class="row" style="justify-content:space-between; align-items:center;">
             <div>
               <div style="font-weight:800; font-size:16px;">
@@ -104,9 +253,15 @@
                   <span style="color:#10b981; margin-left:8px; font-size:14px;">(Real: {{ match.result_a }} - {{ match.result_b }})</span>
                 {% endif %}
               </div>
-              <div class="muted" style="font-size:13px; margin-top:2px;">Cierre: {{ match.bet_close_at|date:"d M, g:i a" }}</div>
+              <div class="muted" style="font-size:13px; margin-top:2px;">
+                Cierre: {{ match.bet_close_at|date:"d M, g:i a" }}
+                {% if match.closes_soon %}
+                  · faltan {{ match.close_minutes }} min
+                {% endif %}
+              </div>
             </div>
             <div class="row" style="gap:8px;">
+              <span class="pill match-state {{ match.status_class }}">{{ match.status_label }}</span>
               {% if match.can_view_others %}
                 <a href="{% url 'tournament:match_rivals' match_id=match.id %}" class="pill" style="background:var(--primary); color:white; border:none; text-decoration:none; font-weight:700;">Ver rivales</a>
               {% endif %}
@@ -116,6 +271,11 @@
             </div>
           </div>
 
+          {% if not match.readonly and not match.has_score_prediction %}
+            <div class="footer-note" style="color:#92400e; font-weight:800;">Falta el marcador obligatorio para guardar este partido.</div>
+          {% endif %}
+
+          <div class="section-label">Marcador obligatorio</div>
           <div class="two" style="margin-top:14px;">
             <div>
               <label>Goles {{ match.team_a }}</label>
@@ -127,8 +287,14 @@
             </div>
           </div>
 
-          <div class="two" style="margin-top:12px;">
-            <div>
+          {% if 'both_score' in rule_codes or 'line_2_5' in rule_codes or 'first_scorer' in rule_codes or 'red_card' in rule_codes or 'clean_sheet' in rule_codes or 'penalty' in rule_codes or 'who_advances' in rule_codes %}
+            <div class="section-label">Bonos opcionales</div>
+          {% endif %}
+
+          {% if 'both_score' in rule_codes or 'line_2_5' in rule_codes %}
+            <div class="two" style="margin-top:12px;">
+            {% if 'both_score' in rule_codes %}
+              <div>
               <label>Ambos Anotan</label>
               <input type="hidden" name="both_scores_{{ match.id }}" id="both_scores_{{ match.id }}" value="{% if match.pred.both_scores == True %}true{% elif match.pred.both_scores == False %}false{% else %}{% endif %}" />
               <div class="segmented-control">
@@ -137,6 +303,8 @@
                 <button type="button" onclick="selectSegment('both_scores_{{ match.id }}', '', this)" class="{% if match.pred.both_scores is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
               </div>
             </div>
+            {% endif %}
+            {% if 'line_2_5' in rule_codes %}
             <div>
               <label>Línea 2.5</label>
               <input type="hidden" name="line_2_5_{{ match.id }}" id="line_2_5_{{ match.id }}" value="{{ match.pred.line_2_5|default:'' }}" />
@@ -146,9 +314,13 @@
                 <button type="button" onclick="selectSegment('line_2_5_{{ match.id }}', '', this)" class="{% if match.pred.line_2_5 is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
               </div>
             </div>
+            {% endif %}
           </div>
+          {% endif %}
 
+          {% if 'first_scorer' in rule_codes or 'red_card' in rule_codes %}
           <div class="two" style="margin-top:12px;">
+            {% if 'first_scorer' in rule_codes %}
             <div>
               <label>Primer equipo en anotar</label>
               <input type="hidden" name="first_scorer_{{ match.id }}" id="first_scorer_{{ match.id }}" value="{{ match.pred.first_scorer|default:'' }}" />
@@ -158,6 +330,8 @@
                 <button type="button" onclick="selectSegment('first_scorer_{{ match.id }}', 'none', this)" class="{% if match.pred.first_scorer == 'none' or match.pred.first_scorer is none or match.pred.first_scorer == '' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Ninguno</button>
               </div>
             </div>
+            {% endif %}
+            {% if 'red_card' in rule_codes %}
             <div>
               <label>Tarjeta roja</label>
               <input type="hidden" name="red_card_{{ match.id }}" id="red_card_{{ match.id }}" value="{% if match.pred.red_card == True %}true{% elif match.pred.red_card == False %}false{% else %}{% endif %}" />
@@ -167,9 +341,13 @@
                 <button type="button" onclick="selectSegment('red_card_{{ match.id }}', '', this)" class="{% if match.pred.red_card is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
               </div>
             </div>
+            {% endif %}
           </div>
+          {% endif %}
 
+          {% if 'clean_sheet' in rule_codes or 'penalty' in rule_codes %}
           <div class="two" style="margin-top:12px;">
+            {% if 'clean_sheet' in rule_codes %}
             <div>
               <label>Valla invicta</label>
               <input type="hidden" name="clean_sheet_{{ match.id }}" id="clean_sheet_{{ match.id }}" value="{{ match.pred.clean_sheet|default:'' }}" />
@@ -179,6 +357,8 @@
                 <button type="button" onclick="selectSegment('clean_sheet_{{ match.id }}', 'none', this)" class="{% if match.pred.clean_sheet == 'none' or match.pred.clean_sheet is none or match.pred.clean_sheet == '' %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>Ninguno</button>
               </div>
             </div>
+            {% endif %}
+            {% if 'penalty' in rule_codes %}
             <div>
               <label>¿Habrá penal?</label>
               <input type="hidden" name="penalty_{{ match.id }}" id="penalty_{{ match.id }}" value="{% if match.pred.penalty == True %}true{% elif match.pred.penalty == False %}false{% else %}{% endif %}" />
@@ -188,8 +368,11 @@
                 <button type="button" onclick="selectSegment('penalty_{{ match.id }}', '', this)" class="{% if match.pred.penalty is none %}selected{% endif %}" {% if match.readonly %}disabled{% endif %}>—</button>
               </div>
             </div>
+            {% endif %}
           </div>
+          {% endif %}
 
+          {% if 'who_advances' in rule_codes and match.is_knockout %}
           <div class="two" style="margin-top:12px;">
             <div>
               <label>Bono de clasificación (quién avanza)</label>
@@ -201,6 +384,7 @@
               </div>
             </div>
           </div>
+          {% endif %}
 
           {% if match.has_result %}
             <div class="row" style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); justify-content:space-between; align-items:center;">
@@ -215,13 +399,34 @@
         </div>
       {% endfor %}
 
-      {% if any_writable %}
-        <div id="floating-save-banner" class="save-banner">
-          <div style="font-weight:600; font-size:14px; color:var(--text);">Tienes cambios sin guardar</div>
-          <button class="btn primary" type="submit" style="padding: 10px 16px; font-size: 13px; border-radius: 10px; box-shadow: none;">Guardar Pronósticos</button>
+      {% if not matches %}
+        <div class="card">
+          <div style="font-weight:800;">No hay partidos para mostrar.</div>
+          <div class="muted" style="margin-top:4px;">Cambia el filtro o revisa otra jornada.</div>
+        </div>
+      {% endif %}
+
+      {% if page_has_writable %}
+        <div id="floating-save-banner" class="save-banner {% if just_saved %}visible{% endif %}">
+          <div id="save-status" class="{% if just_saved %}saved-state{% endif %}">
+            {% if just_saved %}Guardado{% else %}Tienes cambios sin guardar{% endif %}
+          </div>
+          <button class="btn primary" type="submit" style="padding: 10px 16px; font-size: 13px; border-radius: 10px; box-shadow: none;">Guardar página</button>
         </div>
       {% endif %}
     </form>
+
+    {% if pagination.page_obj.has_other_pages %}
+      <div class="row pagination-bar">
+        {% if pagination.prev_url %}
+          <a class="btn" style="padding:8px 11px; font-size:12px;" href="{{ pagination.prev_url }}">Anterior</a>
+        {% endif %}
+        <span class="pill">Página {{ pagination.page_obj.number }} de {{ pagination.page_obj.paginator.num_pages }}</span>
+        {% if pagination.next_url %}
+          <a class="btn" style="padding:8px 11px; font-size:12px;" href="{{ pagination.next_url }}">Siguiente</a>
+        {% endif %}
+      </div>
+    {% endif %}
   </div>
 
   <script>
@@ -238,10 +443,14 @@
 
     function showSaveBanner() {
       const banner = document.getElementById('floating-save-banner');
+      const status = document.getElementById('save-status');
+      if (status) {
+        status.textContent = 'Tienes cambios sin guardar';
+        status.classList.remove('saved-state');
+      }
       if (banner) {
         banner.classList.add('visible');
       }
     }
   </script>
 {% endblock %}
-

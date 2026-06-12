@@ -1,14 +1,14 @@
-{% extends 'base.html' %}
-{% block title %}{{ title }} - PROGNO{% endblock %}
-{% block content %}
-  <div class="card" style="max-width:560px; margin:20px auto;">
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}{{ title }}{% endblock %}
+{% block admin_content %}
+  <div class="module" style="max-width:680px;">
     <div style="margin-bottom:14px;">
-      <a href="{% url 'tournament:admin_dashboard' %}" class="muted" style="font-size:13px; text-decoration:underline;">← Volver al Panel de Control</a>
+      <a href="{% url 'tournament:admin_dashboard' %}" class="muted" style="font-size:13px; text-decoration:underline;">Volver al Panel de Control</a>
     </div>
-    <h2 style="margin:0 0 20px;">{{ title }}</h2>
+    <h1 class="admin-title">{{ title }}</h1>
 
     {% if form.errors %}
-      <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
+      <div style="border-left:4px solid var(--primary2); background:var(--bg); margin-bottom:14px; padding:10px 14px; border-radius:8px;">
         <div style="font-weight:700; color:var(--primary2);">Error de validación</div>
         <ul style="margin:6px 0 0; padding-left:20px; font-size:13px;" class="muted">
           {% for field in form %}
@@ -37,8 +37,85 @@
       {% endfor %}
 
       <div class="row" style="margin-top:24px; justify-content:flex-end;">
+        {% if tournament %}
+          <a class="btn" href="{% url 'tournament:admin_tournament_detail' tournament_id=tournament.id %}">Cancelar</a>
+        {% endif %}
         <button type="submit" class="btn primary">Guardar</button>
       </div>
     </form>
   </div>
+  <script>
+    (function () {
+      const phaseSelect = document.getElementById('id_phase');
+      const groupSelect = document.getElementById('id_group');
+      const teamSelects = [
+        document.getElementById('id_team_a_ref'),
+        document.getElementById('id_team_b_ref')
+      ].filter(Boolean);
+
+      if (!teamSelects.length) return;
+
+      function selectedPhaseGroupId() {
+        if (!phaseSelect || phaseSelect.selectedIndex < 0) return '';
+        return phaseSelect.options[phaseSelect.selectedIndex].dataset.groupId || '';
+      }
+
+      function syncGroupFromPhase() {
+        const phaseGroupId = selectedPhaseGroupId();
+        if (phaseGroupId && groupSelect && groupSelect.value !== phaseGroupId) {
+          groupSelect.value = phaseGroupId;
+        }
+      }
+
+      function activeGroupId() {
+        return (groupSelect && groupSelect.value) || selectedPhaseGroupId();
+      }
+
+      function selectedTeamIdsExcept(currentSelect) {
+        return teamSelects
+          .filter((select) => select !== currentSelect)
+          .map((select) => select.value)
+          .filter(Boolean);
+      }
+
+      function filterTeamOptions() {
+        const groupId = activeGroupId();
+        teamSelects.forEach((select) => {
+          const usedTeamIds = selectedTeamIdsExcept(select);
+          Array.from(select.options).forEach((option) => {
+            if (!option.value || !groupId) {
+              option.hidden = false;
+              option.disabled = false;
+              return;
+            }
+            const optionGroupId = option.dataset.groupId || '';
+            const visible = optionGroupId === groupId && !usedTeamIds.includes(option.value);
+            option.hidden = !visible;
+            option.disabled = !visible;
+          });
+
+          const selected = select.options[select.selectedIndex];
+          if (selected && selected.disabled) {
+            select.value = '';
+          }
+        });
+      }
+
+      if (phaseSelect) {
+        phaseSelect.addEventListener('change', () => {
+          syncGroupFromPhase();
+          filterTeamOptions();
+        });
+      }
+      if (groupSelect) {
+        groupSelect.addEventListener('change', filterTeamOptions);
+      }
+      teamSelects.forEach((select) => {
+        select.addEventListener('change', filterTeamOptions);
+      });
+
+      syncGroupFromPhase();
+      filterTeamOptions();
+    })();
+  </script>
 {% endblock %}

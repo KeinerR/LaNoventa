@@ -1,0 +1,8 @@
+<div class="tabs">
+  <a href="{% url 'tournament:admin_tournament_detail' tournament_id=tournament.id %}" class="{% if active_tab == 'summary' %}active{% endif %}">Resumen</a>
+  <a href="{% url 'tournament:admin_tournament_teams' tournament_id=tournament.id %}" class="{% if active_tab == 'teams' %}active{% endif %}">Equipos</a>
+  <a href="{% url 'tournament:admin_tournament_structure' tournament_id=tournament.id %}" class="{% if active_tab == 'structure' %}active{% endif %}">Estructura</a>
+  <a href="{% url 'tournament:admin_tournament_matches' tournament_id=tournament.id %}" class="{% if active_tab == 'matches' %}active{% endif %}">Partidos</a>
+  <a href="{% url 'tournament:admin_tournament_participants' tournament_id=tournament.id %}" class="{% if active_tab == 'participants' %}active{% endif %}">Participantes</a>
+  <a href="{% url 'tournament:admin_tournament_scoring' tournament_id=tournament.id %}" class="{% if active_tab == 'scoring' %}active{% endif %}">Criterios</a>
+</div>

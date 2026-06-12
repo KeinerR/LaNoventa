@@ -1,0 +1,80 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Equipos{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">{{ tournament.name }}</h1>
+      <div class="muted">{{ total_slots }} equipos asociados al torneo.</div>
+    </div>
+    <div class="admin-actions">
+      <a class="btn" href="{% url 'tournament:admin_create_group' tournament_id=tournament.id %}">Crear grupo</a>
+      <a class="btn" href="{% url 'tournament:admin_upload_teams' %}?tournament={{ tournament.id }}">Cargar CSV</a>
+      <a class="btn primary" href="{% url 'tournament:admin_create_team' %}?tournament={{ tournament.id }}">Crear equipo</a>
+    </div>
+  </div>
+  {% include 'tournament/admin_tournament_tabs.html' %}
+
+  <div class="module-grid">
+    {% for item in grouped_slots %}
+      <div class="module drop-zone" data-group-id="{{ item.group.id }}">
+        <h3>{{ item.group.name }}</h3>
+        <div class="row team-chip-list" style="gap:8px;">
+          {% for slot in item.slots %}
+            <span class="pill team-chip" draggable="true" data-slot-id="{{ slot.id }}" data-move-url="{% url 'tournament:admin_move_team_slot' slot_id=slot.id %}">
+              {% if slot.seed %}{{ slot.seed }}. {% endif %}{{ slot.team.short_name|default:slot.team.name }}
+            </span>
+          {% empty %}
+            <span class="muted">Sin equipos.</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+    <div class="module drop-zone" data-group-id="">
+      <h3>Sin grupo</h3>
+      <div class="row team-chip-list" style="gap:8px;">
+        {% for slot in ungrouped %}
+          <span class="pill team-chip" draggable="true" data-slot-id="{{ slot.id }}" data-move-url="{% url 'tournament:admin_move_team_slot' slot_id=slot.id %}">
+            {% if slot.seed %}{{ slot.seed }}. {% endif %}{{ slot.team.short_name|default:slot.team.name }}
+          </span>
+        {% empty %}
+          <span class="muted">No hay equipos sin grupo.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const csrfToken = '{{ csrf_token }}';
+    let draggedChip = null;
+    document.querySelectorAll('.team-chip').forEach((chip) => {
+      chip.addEventListener('dragstart', (event) => {
+        draggedChip = chip;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', chip.dataset.slotId);
+      });
+    });
+    document.querySelectorAll('.drop-zone').forEach((zone) => {
+      zone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        zone.classList.add('drag-over');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        zone.classList.remove('drag-over');
+        if (!draggedChip) return;
+        const body = new URLSearchParams({group_id: zone.dataset.groupId || ''});
+        const response = await fetch(draggedChip.dataset.moveUrl, {
+          method: 'POST',
+          headers: {'X-CSRFToken': csrfToken, 'Content-Type': 'application/x-www-form-urlencoded'},
+          body,
+        });
+        if (response.ok) {
+          const list = zone.querySelector('.team-chip-list');
+          list.querySelectorAll('.muted').forEach((item) => item.remove());
+          list.appendChild(draggedChip);
+        }
+      });
+    });
+  </script>
+{% endblock %}

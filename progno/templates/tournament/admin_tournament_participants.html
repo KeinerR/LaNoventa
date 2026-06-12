@@ -1,0 +1,101 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Participantes{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">{{ tournament.name }}</h1>
+      <div class="muted">{{ participant_count }} usuarios vinculados al torneo.</div>
+    </div>
+    <a class="btn" href="{% url 'tournament:admin_users' %}">Ver usuarios globales</a>
+  </div>
+  {% include 'tournament/admin_tournament_tabs.html' %}
+
+  <div class="module-grid" style="margin-bottom:16px;">
+    <div class="module">
+      <h3>Código para jugadores</h3>
+      <div class="pill" style="font-size:18px; letter-spacing:1px;">{{ tournament.invite_code }}</div>
+      <p class="muted" style="margin:10px 0 0;">Compártelo para que un usuario se registre o se una desde “Unirse a torneo”.</p>
+    </div>
+    <div class="module">
+      <h3>Permisos de operación</h3>
+      <p class="muted" style="margin:0;">
+        Un usuario con rol global Administrador o Super Administrador puede gestionar torneos y cargar resultados aunque no esté inscrito como jugador.
+      </p>
+    </div>
+    <div class="module">
+      <h3>Rol dentro del torneo</h3>
+      <p class="muted" style="margin:0;">
+        La membresía del torneo indica si participa como jugador, moderador u owner de este torneo específico.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-bottom:16px;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol global</th>
+          <th>Rol en torneo</th>
+          <th>Estado</th>
+          <th>Cuota</th>
+          <th>Ingresó</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for membership in memberships %}
+          <tr>
+            <td>
+              <strong>{{ membership.user.get_full_name|default:membership.user.username }}</strong>
+              <div class="muted" style="font-size:12px;">{{ membership.user.email|default:membership.user.username }}</div>
+            </td>
+            <td>
+              {% if membership.user.profile.is_admin_or_super or membership.user.is_staff %}
+                <span class="pill status-ok">{{ membership.user.profile.get_role_display|default:"Staff" }}</span>
+              {% else %}
+                <span class="pill status-muted">{{ membership.user.profile.get_role_display }}</span>
+              {% endif %}
+            </td>
+            <td>{{ membership.get_role_display }}</td>
+            <td>{{ membership.get_status_display }}</td>
+            <td>
+              {% if membership.entry_paid %}
+                <span class="pill status-ok">Pagada</span>
+              {% else %}
+                <span class="pill status-warn">Pendiente</span>
+              {% endif %}
+              <div class="muted" style="font-size:12px;">${{ membership.contribution_amount }}</div>
+            </td>
+            <td>{{ membership.joined_at|date:"d M, g:i a" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state">Todavía no hay usuarios vinculados a este torneo.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'pagination.html' with page_obj=memberships %}
+
+  <div class="module">
+    <h3>Usuarios sin inscripción en este torneo</h3>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Usuario</th><th>Rol global</th><th>Estado cuenta</th></tr></thead>
+        <tbody>
+          {% for user_obj in users_without_membership %}
+            <tr>
+              <td>
+                <strong>{{ user_obj.get_full_name|default:user_obj.username }}</strong>
+                <div class="muted" style="font-size:12px;">{{ user_obj.email|default:user_obj.username }}</div>
+              </td>
+              <td>{{ user_obj.profile.get_role_display }}</td>
+              <td>{% if user_obj.is_active %}<span class="pill status-ok">Activa</span>{% else %}<span class="pill status-muted">Inactiva</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3"><div class="empty-state">Todos los usuarios están vinculados a este torneo.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

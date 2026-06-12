@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 
 
 class Prediction(models.Model):
@@ -43,3 +44,13 @@ class Prediction(models.Model):
 
     def __str__(self):
         return f'{self.user.get_full_name() or self.user.username} → {self.match}'
+
+    def clean(self):
+        super().clean()
+        if self.match_id and self.match.is_bet_closed and not self.match.is_settled:
+            raise ValidationError('Las predicciones se bloquean 30 minutos antes del inicio del partido.')
+
+    def save(self, *args, **kwargs):
+        if not kwargs.get('update_fields'):
+            self.full_clean()
+        super().save(*args, **kwargs)

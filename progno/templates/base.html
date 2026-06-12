@@ -81,7 +81,11 @@
       <div class="nav">
         {% if user.is_authenticated %}
           <a href="{% url 'leaderboard:general' %}" class="{% if '/tabla/' in request.path or request.path == '/' %}active{% endif %}">Tabla</a>
-          <a href="{% url 'tournament:my_predictions' %}" class="{% if '/quiniela/' in request.path or '/partido/' in request.path %}active{% endif %}">Mi quiniela</a>
+          {% if can_play_active_tournament %}
+            <a href="{% url 'tournament:my_predictions' %}" class="{% if '/quiniela/' in request.path or '/partido/' in request.path %}active{% endif %}">Quiniela</a>
+          {% elif not is_admin_user %}
+            <a href="{% url 'accounts:join_tournament' %}" class="{% if '/accounts/unirse-torneo/' in request.path %}active{% endif %}">Unirse a torneo</a>
+          {% endif %}
           <a href="{% url 'notifications:list' %}" class="{% if '/notificaciones/' in request.path %}active{% endif %}" style="display:inline-flex; align-items:center; gap:6px;">
             Notificaciones
             {% if unread_notifications_count > 0 %}
@@ -90,8 +94,8 @@
               </span>
             {% endif %}
           </a>
-          {% if user.is_staff or user.profile.is_admin_or_super %}
-            <a href="{% url 'tournament:admin_dashboard' %}" class="{% if '/panel-control/' in request.path %}active{% endif %}">Panel Control</a>
+          {% if is_admin_user %}
+            <a href="{% url 'tournament:admin_dashboard' %}" class="{% if '/panel-control/' in request.path %}active{% endif %}">Panel</a>
             <a href="/admin/">Admin Django</a>
           {% endif %}
           <a href="{% url 'accounts:logout' %}">Salir</a>
@@ -129,4 +133,3 @@
 </script>
 </body>
 </html>
-

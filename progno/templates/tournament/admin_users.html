@@ -1,0 +1,73 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Usuarios{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">Usuarios</h1>
+      <div class="muted">Roles globales, estado de cuenta y torneos donde participa cada usuario.</div>
+    </div>
+  </div>
+
+  <form class="filterbar" method="get">
+    <div>
+      <label for="q">Buscar</label>
+      <input id="q" name="q" value="{{ filters.q }}" placeholder="Nombre, usuario o email">
+    </div>
+    <div>
+      <label for="role">Rol global</label>
+      <select id="role" name="role">
+        <option value="">Todos</option>
+        <option value="super_admin" {% if filters.role == 'super_admin' %}selected{% endif %}>Super Administrador</option>
+        <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Administrador</option>
+        <option value="player" {% if filters.role == 'player' %}selected{% endif %}>Jugador</option>
+      </select>
+    </div>
+    <button class="btn primary" type="submit">Filtrar</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol global</th>
+          <th>Permisos</th>
+          <th>Torneos</th>
+          <th>Cuenta</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user_obj in users %}
+          <tr>
+            <td>
+              <strong>{{ user_obj.get_full_name|default:user_obj.username }}</strong>
+              <div class="muted" style="font-size:12px;">{{ user_obj.email|default:user_obj.username }}</div>
+            </td>
+            <td>{{ user_obj.profile.get_role_display }}</td>
+            <td>
+              {% if user_obj.is_staff or user_obj.profile.is_admin_or_super %}
+                <span class="pill status-ok">Gestiona la app</span>
+              {% else %}
+                <span class="pill status-muted">Jugador</span>
+              {% endif %}
+            </td>
+            <td>
+              {% for membership in user_obj.tournament_memberships.all %}
+                <div style="font-size:13px;">
+                  <strong>{{ membership.tournament.name }}</strong>
+                  <span class="muted">· {{ membership.get_role_display }} · {{ membership.get_status_display }}</span>
+                </div>
+              {% empty %}
+                <span class="muted">Sin torneos</span>
+              {% endfor %}
+            </td>
+            <td>{% if user_obj.is_active %}<span class="pill status-ok">Activa</span>{% else %}<span class="pill status-muted">Inactiva</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty-state">No hay usuarios para este filtro.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'pagination.html' with page_obj=users %}
+{% endblock %}

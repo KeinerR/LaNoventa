@@ -1,0 +1,40 @@
+{% extends 'tournament/admin_base.html' %}
+{% block admin_title %}Criterios{% endblock %}
+{% block admin_content %}
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">{{ tournament.name }}</h1>
+      <div class="muted">Criterios evaluados en la quiniela y puntos asignados por acierto.</div>
+    </div>
+  </div>
+  {% include 'tournament/admin_tournament_tabs.html' %}
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Criterio</th>
+          <th>Código</th>
+          <th>Puntos</th>
+          <th>Aplicación</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in rules %}
+          <tr>
+            <td><strong>{{ rule.label }}</strong></td>
+            <td class="muted">{{ rule.code }}</td>
+            <td><span class="pill">{{ rule.points }} pts</span></td>
+            <td>{% if rule.knockout_only %}Solo eliminatorias{% else %}Todos los partidos{% endif %}</td>
+            <td>{% if rule.is_enabled %}<span class="pill status-ok">Activo</span>{% else %}<span class="pill status-muted">Inactivo</span>{% endif %}</td>
+            <td><a class="btn" style="padding:7px 9px; font-size:12px;" href="{% url 'tournament:admin_edit_scoring_rule' rule_id=rule.id %}">Editar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state">No hay criterios configurados.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

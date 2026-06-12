@@ -77,6 +77,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'notifications.context_processors.unread_notifications',
+                'tournament.context_processors.tournament_access',
             ],
         },
     },
@@ -142,6 +143,16 @@ LOGIN_REDIRECT_URL = 'leaderboard:general'
 # Security headers (minimal)
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('PROGNO_CSRF_TRUSTED_ORIGINS','').split(',') if o]
 
+# Email. In development, emails are printed in the runserver/command console.
+EMAIL_BACKEND = os.environ.get('PROGNO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = os.environ.get('PROGNO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('PROGNO_EMAIL_PORT', '25'))
+EMAIL_HOST_USER = os.environ.get('PROGNO_EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('PROGNO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('PROGNO_EMAIL_USE_TLS', '0') == '1'
+EMAIL_USE_SSL = os.environ.get('PROGNO_EMAIL_USE_SSL', '0') == '1'
+DEFAULT_FROM_EMAIL = os.environ.get('PROGNO_DEFAULT_FROM_EMAIL', 'PROGNO <no-reply@progno.local>')
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
@@ -158,4 +169,3 @@ AUTHENTICATION_BACKENDS = [
     'accounts.backends.EmailBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
-

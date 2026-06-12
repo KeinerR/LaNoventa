@@ -3,10 +3,20 @@
 {% block content %}
   <div class="card" style="max-width:600px; margin:20px auto;">
     <div style="margin-bottom:14px;">
-      <a href="{% url 'tournament:my_predictions_phase' phase_id=match.phase.id %}" class="muted" style="font-size:13px; text-decoration:underline;">← Volver a la Jornada</a>
+      <a href="{% url 'tournament:admin_tournament_matches' tournament_id=match.phase.tournament_id %}" class="muted" style="font-size:13px; text-decoration:underline;">Volver a partidos</a>
     </div>
     <h2 style="margin:0 0 4px;">Ingresar Resultado</h2>
     <div class="muted" style="font-size:14px; margin-bottom:20px;">{{ match.team_a }} vs {{ match.team_b }} ({{ match.phase.name }})</div>
+
+    {% if match.is_settled %}
+      <div class="card" style="border-left:4px solid #f59e0b; background:color-mix(in oklab, var(--card) 90%, #fef3c7); margin-bottom:14px; padding:10px 14px;">
+        <div style="font-weight:800;">Este partido ya está liquidado.</div>
+        <div class="muted" style="font-size:13px; margin-top:4px;">
+          Al guardar se recalcularán los puntos existentes.
+          {% if match.settled_prediction_count %}Última liquidación: {{ match.settled_prediction_count }} pronósticos.{% endif %}
+        </div>
+      </div>
+    {% endif %}
 
     {% if form.errors %}
       <div class="card" style="border-left:4px solid var(--primary2); background:rgba(124,58,237,0.1); margin-bottom:14px; padding:10px 14px;">
@@ -39,6 +49,7 @@
       </div>
 
       <div class="two" style="margin-top:14px;">
+        {% if 'first_scorer' in rule_codes %}
         <div>
           <label>Primer equipo en anotar</label>
           <select name="result_first_scorer" required>
@@ -48,6 +59,8 @@
             <option value="B" {% if form.result_first_scorer.value == 'B' %}selected{% endif %}>{{ match.team_b }}</option>
           </select>
         </div>
+        {% endif %}
+        {% if 'red_card' in rule_codes %}
         <div>
           <label>Tarjeta roja en el partido</label>
           <select name="result_red_card" required>
@@ -56,9 +69,12 @@
             <option value="false" {% if form.result_red_card.value == False or form.result_red_card.value == 'false' %}selected{% endif %}>No</option>
           </select>
         </div>
+        {% endif %}
       </div>
 
+      {% if 'penalty' in rule_codes or 'who_advances' in rule_codes %}
       <div class="two" style="margin-top:14px;">
+        {% if 'penalty' in rule_codes %}
         <div>
           <label>¿Hubo penal?</label>
           <select name="result_penalty" required>
@@ -67,7 +83,8 @@
             <option value="false" {% if form.result_penalty.value == False or form.result_penalty.value == 'false' %}selected{% endif %}>No</option>
           </select>
         </div>
-        {% if match.is_knockout %}
+        {% endif %}
+        {% if 'who_advances' in rule_codes and match.is_knockout %}
           <div>
             <label>¿Quién clasifica / avanza?</label>
             <select name="result_who_advances" required>
@@ -78,6 +95,7 @@
           </div>
         {% endif %}
       </div>
+      {% endif %}
 
       <p class="muted" style="font-size:12px; margin-top:20px;">
         * Nota: "Ambos anotan", "Línea 2.5" y "Valla invicta" se calcularán automáticamente a partir de los goles reales ingresados.
